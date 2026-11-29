@@ -4,6 +4,7 @@
 library(terra)
 library(sf)
 library(tidyverse)
+library(ggpubr)
 
 #Load data ---------------------------------------------------------------------
 #Driest Period length
@@ -117,6 +118,13 @@ df$age_cond[df$age > 20] <- "Old"
 head(df)
 
 #Summarize data ----------------------------------------------------------------
+df2 = df |> 
+  group_by(zone, age, age_cond) |> 
+  summarise(fire_freq = mean(fire_freq))
+
+
+
+
 #Fire frequency
 df_freq = df |> 
   filter(fire_freq > 0) |> 
@@ -134,15 +142,20 @@ df_last = df |>
             year_last_fire = median(year_last_fire)) |> 
   na.omit()
 
+
+
+
 #Grafics -----------------------------------------------------------------------
 #Fire frequency
-gg_freq = ggplot(df, aes(x=zone, y=fire_freq, fill = age_cond))+
+gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
+  geom_smooth(se = F)+
   geom_point()+
+  stat_cor()+
   #geom_boxplot()+
   #geom_jitter(size = 2, alpha = 0.1)+
   #stat_summary(fun = mean, geom = "point", col = "black", size = 2)+
   #stat_summary(fun.data = mean_cl_boot, geom = "errorbar", col = "black", width = 0.1)+
-  labs(x = "Fire Frequency (1985-2024)", y = "NULL", col = NULL)+
+  labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
   #scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw(); gg_freq
 
