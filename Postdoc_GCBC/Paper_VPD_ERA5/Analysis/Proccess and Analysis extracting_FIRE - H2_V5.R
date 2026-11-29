@@ -118,11 +118,32 @@ df$age_cond[df$age > 20] <- "Old"
 head(df)
 
 #Summarize data ----------------------------------------------------------------
+#All variables together
 df2 = df |> 
   group_by(zone, age, age_cond) |> 
-  summarise(fire_freq = mean(fire_freq))
+  na.omit() |> 
+  summarise(fire_freq = (mean(fire_freq))/age,
+            fire_severity = mean(fire_severity),
+            fire_scar = mean(fire_scar),
+            interval_last_fire = mean(interval_last_fire))
 
 
+df3 = df2 |> 
+  pivot_longer(
+    cols = c(fire_freq, fire_severity, fire_scar, interval_last_fire),
+    names_to = "var",
+    values_to = "value")
+
+#df3$value = round(df3$value, 0)
+
+ggplot(df3, aes(x=age, y=value, col = zone))+
+  geom_smooth(method = "lm", se = F)+
+  geom_point()+
+  stat_cor()+
+  #labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
+  facet_wrap(~var, scale = "free")+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_bw()
 
 
 #Fire frequency
@@ -146,6 +167,12 @@ df_last = df |>
 
 
 #Grafics -----------------------------------------------------------------------
+
+
+
+
+
+
 #Fire frequency
 gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_smooth(se = F)+
