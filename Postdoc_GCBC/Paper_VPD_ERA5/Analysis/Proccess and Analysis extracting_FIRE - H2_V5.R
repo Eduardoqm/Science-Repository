@@ -115,16 +115,18 @@ df$zone = factor(df$zone, levels = c("LP", "SP", "IP", "PP"))
 df$age_cond = "Young"
 df$age_cond[df$age > 20] <- "Old"
 
+#Normalyzer the frequancy by the age of SF
+df$fire_freq = df$fire_freq/df$age
+
 head(df)
 
 #Summarize data ----------------------------------------------------------------
 #All variables together
 df2 = df |> 
   group_by(zone, age, age_cond) |> 
-  na.omit() |> 
-  summarise(fire_freq = (mean(fire_freq))/age,
+  summarise(fire_freq = mean(fire_freq),
             fire_severity = mean(fire_severity),
-            fire_scar = mean(fire_scar),
+            fire_scar = mean(fire_scar, na.rm = T),
             interval_last_fire = mean(interval_last_fire))
 
 
@@ -132,12 +134,13 @@ df3 = df2 |>
   pivot_longer(
     cols = c(fire_freq, fire_severity, fire_scar, interval_last_fire),
     names_to = "var",
-    values_to = "value")
+    values_to = "value") |> 
+  na.omit()
 
 #df3$value = round(df3$value, 0)
 
 ggplot(df3, aes(x=age, y=value, col = zone))+
-  geom_smooth(method = "lm", se = F)+
+  geom_smooth(se = F)+
   geom_point()+
   stat_cor()+
   #labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
@@ -148,11 +151,10 @@ ggplot(df3, aes(x=age, y=value, col = zone))+
 
 #Fire frequency
 df_freq = df |> 
-  filter(fire_freq > 0) |> 
+  #filter(fire_freq > 0) |> 
   group_by(zone, age, age_cond) |> 
-  summarise(n = n(),
-            se = sd(fire_freq)/sqrt(n),
-            fire_freq = mean(fire_freq)) |> 
+  summarise(fire_freq = mean(fire_freq),
+            n = n()) |> 
   na.omit()
 
 #Last year fire
@@ -167,23 +169,13 @@ df_last = df |>
 
 
 #Grafics -----------------------------------------------------------------------
-
-
-
-
-
-
 #Fire frequency
 gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_smooth(se = F)+
   geom_point()+
   stat_cor()+
-  #geom_boxplot()+
-  #geom_jitter(size = 2, alpha = 0.1)+
-  #stat_summary(fun = mean, geom = "point", col = "black", size = 2)+
-  #stat_summary(fun.data = mean_cl_boot, geom = "errorbar", col = "black", width = 0.1)+
   labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
-  #scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw(); gg_freq
 
 ggsave(gg_freq,
