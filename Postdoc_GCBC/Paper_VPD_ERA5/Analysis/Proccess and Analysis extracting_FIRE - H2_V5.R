@@ -115,7 +115,8 @@ df$zone = factor(df$zone, levels = c("LP", "SP", "IP", "PP"))
 df$age_cond = "Young"
 df$age_cond[df$age > 20] <- "Old"
 
-#Normalyzer the frequancy by the age of SF
+#Normalyzer the frequency by the age of SF
+df$fire_freq = ifelse(df$year_last_fire == 2025, df$fire_freq - 1, df$fire_freq) #Remove 2025 fire
 df$fire_freq = df$fire_freq/df$age
 
 head(df)
@@ -154,6 +155,7 @@ df_freq = df |>
   #filter(fire_freq > 0) |> 
   group_by(zone, age, age_cond) |> 
   summarise(fire_freq = mean(fire_freq),
+            fire_severity = mean(fire_severity),
             n = n()) |> 
   na.omit()
 
