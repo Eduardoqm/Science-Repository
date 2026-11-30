@@ -116,10 +116,14 @@ df$zone = factor(df$zone, levels = c("LP", "SP", "IP", "PP"))
 df$age_cond = "Young"
 df$age_cond[df$age > 20] <- "Old"
 
-#Normalyzer the frequency by the age of SF
-df$fire_freq = df$fire_freq/df$age
-
 head(df)
+
+#Normalyzer the frequency by the age of SF
+df2 = df |> 
+  filter(fire_freq < 40) |> 
+  summarise(df$fire_freq = df$fire_freq/df$age)
+
+head(df2)
 
 #Summarize data ----------------------------------------------------------------
 #All variables together
@@ -139,11 +143,10 @@ head(df)
 #  na.omit()
 
 #Fire frequency
-df_freq = df |> 
-  #filter(fire_freq > 0) |> 
+df_freq = df2 |> 
+  
   group_by(zone, age, age_cond) |> 
-  summarise(fire_freq = mean(fire_freq),
-            fire_severity = mean(fire_severity),
+  summarise(fire_freq = mean(fire_freq)
             n = n()) |> 
   na.omit()
 
@@ -171,12 +174,67 @@ ggsave(gg_freq_lm,
 mod_freq = lm(fire_freq ~ age*zone, data = df_freq)
 summary(mod_freq)
 
-seg_mod_freq = segmented(mod_freq, seg.Z = ~ age)
+seg_mod_freq = segmented(mod_freq, seg.Z = ~ age, by = ~zone)
 summary(seg_mod_freq)
 
 
 
 
+
+# Ajusta o modelo linear e o segmentado separadamente para cada zona
+modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
+  mod_lin <- lm(fire_freq ~ age, data = dados_zona)
+  mod_seg <- segmented(mod_lin, seg.Z = ~ age)
+  return(mod_seg)
+})
+
+# 1. Ver o resumo completo (Breakpoint e R²) de cada zona:
+lapply(modelos_por_zona, summary)
+
+# 2. Ver as inclinações exatas (antes e depois da quebra) de cada zona:
+lapply(modelos_por_zona, slope)
+
+
+
+
+# 2. Ajusta os modelos segmentados por zona
+modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
+  mod_lin <- lm(fire_freq ~ age, data = dados_zona)
+  segmented(mod_lin, seg.Z = ~ age)
+})
+
+# 3. Extrai os valores ajustados (retas segmentadas) e os breakpoints
+df_pred <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
+  dados_z <- subset(df_freq, zone == z)
+  dados_z$pred <- fitted(modelos_por_zona[[z]])
+  return(dados_z)
+}))
+
+df_breaks <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
+  bp <- modelos_por_zona[[z]]$psi[, "Est."]
+  # Calcula o valor de Y exatamente no ponto de quebra
+  y_bp <- predict(modelos_por_zona[[z]], newdata = data.frame(age = bp))
+  data.frame(zone = factor(z, levels = c("LP", "SP", "IP", "PP")), 
+             age = bp, 
+             fire_freq = y_bp)
+}))
+
+
+
+#Fire frequency
+gg_freq_seg = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
+  geom_point(size = 1.8, alpha = 0.75)+
+  geom_line(data = df_pred, aes(y = pred), linewidth = 1)+
+  geom_point(data = df_breaks, aes(x = age, y = fire_freq), shape = 21, fill = "white", size = 3, stroke = 1.2, show.legend = FALSE)+
+  labs(x = "Age", y = "Fire Frequency (1985-2024)", col = "Zone")+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_bw()+
+  theme(legend.position = "right"); gg_freq_seg
+
+
+ggsave(gg_freq_seg,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_seg_H2.png",
+       dpi = 600, units = "cm", height = 11, width = 16)
 
 
 
