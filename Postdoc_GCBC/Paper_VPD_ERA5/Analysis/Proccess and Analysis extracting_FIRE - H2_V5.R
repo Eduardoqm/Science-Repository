@@ -143,9 +143,8 @@ head(df2)
 
 #Fire frequency
 df_freq = df2 |> 
-  
   group_by(zone, age, age_cond) |> 
-  summarise(fire_freq = mean(fire_freq)
+  summarise(fire_freq = mean(fire_freq),
             n = n()) |> 
   na.omit()
 
