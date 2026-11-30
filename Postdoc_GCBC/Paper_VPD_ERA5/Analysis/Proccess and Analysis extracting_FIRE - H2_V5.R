@@ -119,9 +119,8 @@ df$age_cond[df$age > 20] <- "Old"
 head(df)
 
 #Normalyzer the frequency by the age of SF
-df2 = df |> 
-  filter(fire_freq < 40) |> 
-  summarise(df$fire_freq = df$fire_freq/df$age)
+df2 = df |> filter(fire_freq < 40)
+df2$fire_freq = df2$fire_freq/df2$age
 
 head(df2)
 
@@ -180,7 +179,7 @@ summary(seg_mod_freq)
 
 
 
-
+#Segmanted Regression per zone
 # Ajusta o modelo linear e o segmentado separadamente para cada zona
 modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
   mod_lin <- lm(fire_freq ~ age, data = dados_zona)
@@ -223,9 +222,9 @@ df_breaks <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
 
 #Fire frequency
 gg_freq_seg = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
-  geom_point(size = 1.8, alpha = 0.75)+
+  geom_point()+
   geom_line(data = df_pred, aes(y = pred), linewidth = 1)+
-  geom_point(data = df_breaks, aes(x = age, y = fire_freq), shape = 21, fill = "white", size = 3, stroke = 1.2, show.legend = FALSE)+
+  geom_point(data = df_breaks, aes(x = age, y = fire_freq), shape = 11, size = 3, stroke = 1.2, show.legend = FALSE)+
   labs(x = "Age", y = "Fire Frequency (1985-2024)", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
