@@ -157,19 +157,6 @@ df_freq = df |>
             n = n()) |> 
   na.omit()
 
-#Last year fire
-df_last = df |> 
-  group_by(zone, age, age_cond) |> 
-  summarise(n = n(),
-            se = sd(year_last_fire)/sqrt(n),
-            year_last_fire = median(year_last_fire)) |> 
-  na.omit()
-
-
-
-
-#Grafics -----------------------------------------------------------------------
-#Fire frequency
 gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_smooth(se = F)+
   geom_point()+
@@ -181,6 +168,11 @@ gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
 ggsave(gg_freq,
        filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_jt_H2.png",
        dpi = 600, units = "cm", height = 11, width = 16)
+
+
+#Grafics -----------------------------------------------------------------------
+#Fire frequency
+
 
 
 gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
