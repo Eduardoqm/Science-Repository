@@ -5,6 +5,7 @@ library(terra)
 library(sf)
 library(tidyverse)
 library(ggpubr)
+library(segmented)
 
 #Load data ---------------------------------------------------------------------
 #Driest Period length
@@ -116,7 +117,6 @@ df$age_cond = "Young"
 df$age_cond[df$age > 20] <- "Old"
 
 #Normalyzer the frequency by the age of SF
-df$fire_freq = ifelse(df$year_last_fire == 2025, df$fire_freq - 1, df$fire_freq) #Remove 2025 fire
 df$fire_freq = df$fire_freq/df$age
 
 head(df)
@@ -147,24 +147,13 @@ df_freq = df |>
             n = n()) |> 
   na.omit()
 
-gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
-  geom_point()+
-  geom_smooth(se = F)+
-  stat_cor()+
-  labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
-  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-  theme_bw(); gg_freq
-
-ggsave(gg_freq,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_jt_H2.png",
-       dpi = 600, units = "cm", height = 11, width = 16)
-
 
 #Grafics -----------------------------------------------------------------------
 #Fire frequency
 gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
+  #stat_cor()+
   labs(x = "Age", y = "Fire Frequency (1985-2024)", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
@@ -179,11 +168,11 @@ ggsave(gg_freq_lm,
 
 #Models ------------------------------------------------------------------------
 #summary(lm(age ~ fire_freq*zone, data = df))
-mod_freq = lm(age ~ fire_freq*zone, data = df_freq)
+mod_freq = lm(fire_freq ~ age*zone, data = df_freq)
 summary(mod_freq)
 
 seg_mod_freq = segmented(mod_freq, seg.Z = ~ age)
-
+summary(seg_mod_freq)
 
 
 
