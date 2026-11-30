@@ -138,18 +138,6 @@ head(df)
 #    values_to = "value") |> 
 #  na.omit()
 
-#df3$value = round(df3$value, 0)
-
-#ggplot(df3, aes(x=age, y=value, col = zone))+
-#  geom_smooth(se = F)+
-#  geom_point()+
-#  stat_cor()+
-#  #labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
-#  facet_wrap(~var, scale = "free")+
-#  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-#  theme_bw()
-
-
 #Fire frequency
 df_freq = df |> 
   #filter(fire_freq > 0) |> 
@@ -160,8 +148,8 @@ df_freq = df |>
   na.omit()
 
 gg_freq = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
-  geom_smooth(se = F)+
   geom_point()+
+  geom_smooth(se = F)+
   stat_cor()+
   labs(x = "Age", y = "Fire Frequency (1985-2024)", col = NULL)+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
@@ -174,9 +162,6 @@ ggsave(gg_freq,
 
 #Grafics -----------------------------------------------------------------------
 #Fire frequency
-
-
-
 gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
@@ -194,8 +179,10 @@ ggsave(gg_freq_lm,
 
 #Models ------------------------------------------------------------------------
 #summary(lm(age ~ fire_freq*zone, data = df))
-summary(lm(age ~ fire_freq*zone, data = df_freq))
+mod_freq = lm(age ~ fire_freq*zone, data = df_freq)
+summary(mod_freq)
 
+seg_mod_freq = segmented(mod_freq, seg.Z = ~ age)
 
 
 
