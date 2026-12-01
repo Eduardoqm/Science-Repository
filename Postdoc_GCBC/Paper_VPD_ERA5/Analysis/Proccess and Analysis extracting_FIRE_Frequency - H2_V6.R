@@ -102,43 +102,26 @@ df$age_cond[df$age > 20] <- "Old"
 
 head(df)
 
-#Normalyzed frequency by the age of Secondary Forest
-df2$fire_freq = df2$fire_freq/df2$age
-
-head(df2)
+#Normalyzer the frequency by the age of Secondary Forest
+#df$fire_freq = df$fire_freq/df$age
+head(df)
 
 #Summarize data ----------------------------------------------------------------
-#All variables together
-#df2 = df |> 
-#  group_by(zone, age, age_cond) |> 
-#  summarise(fire_freq = mean(fire_freq),
-#            fire_severity = mean(fire_severity),
-#            fire_scar = mean(fire_scar, na.rm = T),
-#            interval_last_fire = mean(interval_last_fire))
-
-
-#df3 = df2 |> 
-#  pivot_longer(
-#    cols = c(fire_freq, fire_severity, fire_scar, interval_last_fire),
-#    names_to = "var",
-#    values_to = "value") |> 
-#  na.omit()
-
 #Fire frequency
-df_freq = df2 |> 
-  group_by(zone, age, age_cond) |> 
+df_freq = df |> 
+  group_by(zone, age) |> 
   summarise(fire_freq = mean(fire_freq),
             n = n()) |> 
   na.omit()
 
-
+df_freq$fire_freq = df_freq$fire_freq/df_freq$age
 #Grafics -----------------------------------------------------------------------
 #Fire frequency
 gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
   #stat_cor()+
-  labs(x = "Age", y = "Fire Frequency (1985-2024)", col = "Zone")+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
   theme(legend.position = "right"); gg_freq_lm
@@ -206,8 +189,8 @@ df_breaks <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
 gg_freq_seg = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
   geom_point()+
   geom_line(data = df_pred, aes(y = pred), linewidth = 1)+
-  geom_point(data = df_breaks, aes(x = age, y = fire_freq), shape = 11, size = 3, stroke = 1.2, show.legend = FALSE)+
-  labs(x = "Age", y = "Fire Frequency (1985-2024)", col = "Zone")+
+  geom_point(data = df_breaks, aes(x = age, y = fire_freq), shape = 17, size = 3, stroke = 1.2, show.legend = FALSE)+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
   theme(legend.position = "right"); gg_freq_seg
