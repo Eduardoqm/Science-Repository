@@ -17,7 +17,7 @@ plot(vpd_zone)
 scf = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/MB_Forest_age_2024B.tif")
 plot(scf)
 
-fire_freq = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/Fire/MB_Fire_frequency_1985_2025.tiff")
+fire_freq = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/Fire/MB_Fire_Freq_by_SF_Age_2024.tif")
 names(fire_freq) = "fire_freq"
 plot(fire_freq)
 
@@ -102,8 +102,7 @@ df$age_cond[df$age > 20] <- "Old"
 
 head(df)
 
-#Normalyzer the frequency by the age of SF
-df2 = df |> filter(fire_freq < 40)
+#Normalyzed frequency by the age of Secondary Forest
 df2$fire_freq = df2$fire_freq/df2$age
 
 head(df2)
