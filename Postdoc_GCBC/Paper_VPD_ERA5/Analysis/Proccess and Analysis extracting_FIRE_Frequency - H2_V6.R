@@ -76,9 +76,6 @@ print(Sys.time() - start.time) #Proccessing in 2.28hr (Laptop)
 #Analysis and graphics ---------------------------------------------------------
 #df = read_csv("/home/leaf/Documentos/Paper_VPD_Marques_et_al/Dados_pixel_analises_FIRE_H2.csv") #workstation
 df = read_csv("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_pixel_analises_FIRE_Frequency_H2.csv") #leptop
-#df = df |> na.omit()
-
-#colnames(df)[2:3] = c("fire_freq", "fire_last")
 
 #Climatic Zones
 #--------------------------------------------------------------
@@ -100,10 +97,8 @@ df$zone = factor(df$zone, levels = c("LP", "SP", "IP", "PP"))
 df$age_cond = "Young"
 df$age_cond[df$age > 20] <- "Old"
 
-head(df)
-
 #Normalyzer the frequency by the age of Secondary Forest
-#df$fire_freq = df$fire_freq/df$age
+df$fire_freq = df$fire_freq/df$age
 head(df)
 
 #Summarize data ----------------------------------------------------------------
@@ -114,7 +109,6 @@ df_freq = df |>
             n = n()) |> 
   na.omit()
 
-df_freq$fire_freq = df_freq$fire_freq/df_freq$age
 #Grafics -----------------------------------------------------------------------
 #Fire frequency
 gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
