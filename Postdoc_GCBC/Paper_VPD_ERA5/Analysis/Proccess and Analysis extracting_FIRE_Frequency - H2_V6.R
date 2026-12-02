@@ -98,38 +98,31 @@ df$age_cond = "Young"
 df$age_cond[df$age > 20] <- "Old"
 
 #Normalyzer the frequency by the age of Secondary Forest
-df$fire_freq = df$fire_freq/df$age
+df$fire_freq_index = df$fire_freq/df$age
 head(df)
 
-
-
-ggplot(df, aes(x=age, y=fire_freq, col = zone))+
-  #geom_point()+
-  geom_smooth(se = F)+
-  #stat_cor()+
-  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
-  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-  theme_bw()+
-  theme(legend.position = "right")
-
-
+df2 = df |> filter(fire_freq > 0)
 
 
 #Summarize data ----------------------------------------------------------------
 #Fire frequency
 df_freq = df |> 
   group_by(zone, age, age_cond) |> 
-  summarise(fire_freq = mean(fire_freq),
+  #filter(fire_freq > 0) |>
+  #slice_sample(n = 100000) |>
+  summarise(weighted_index = sum(fire_freq) / sum(age),
+            fire_freq = mean(fire_freq),
+            fire_freq_index = mean(fire_freq_index),
             n = n()) |> 
-  na.omit()
+  filter(!is.na(zone))
 
 #Grafics -----------------------------------------------------------------------
 #Fire frequency
-gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
+gg_freq_lm = ggplot(df_freq, aes(x=age, y=weighted_index, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
   #stat_cor()+
-  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
+  labs(x = "Age", y = "weighted Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
   theme(legend.position = "right"); gg_freq_lm
@@ -142,8 +135,8 @@ ggsave(gg_freq_lm,
 
 
 #Models ------------------------------------------------------------------------
-#summary(lm(age ~ fire_freq*zone, data = df))
-mod_freq = lm(fire_freq ~ age*zone, data = df_freq)
+#summary(lm(age ~ fire_freq_index*zone, data = df))
+mod_freq = lm(fire_freq_index ~ age*zone, data = df_freq)
 summary(mod_freq)
 
 seg_mod_freq = segmented(mod_freq, seg.Z = ~ age, by = ~zone)
@@ -155,7 +148,7 @@ summary(seg_mod_freq)
 #Segmanted Regression per zone
 # Ajusta o modelo linear e o segmentado separadamente para cada zona
 modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
-  mod_lin <- lm(fire_freq ~ age, data = dados_zona)
+  mod_lin <- lm(fire_freq_index ~ age, data = dados_zona)
   mod_seg <- segmented(mod_lin, seg.Z = ~ age)
   return(mod_seg)
 })
@@ -171,7 +164,7 @@ lapply(modelos_por_zona, slope)
 
 # 2. Ajusta os modelos segmentados por zona
 modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
-  mod_lin <- lm(fire_freq ~ age, data = dados_zona)
+  mod_lin <- lm(fire_freq_index ~ age, data = dados_zona)
   segmented(mod_lin, seg.Z = ~ age)
 })
 
@@ -188,16 +181,16 @@ df_breaks <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
   y_bp <- predict(modelos_por_zona[[z]], newdata = data.frame(age = bp))
   data.frame(zone = factor(z, levels = c("LP", "SP", "IP", "PP")), 
              age = bp, 
-             fire_freq = y_bp)
+             fire_freq_index = y_bp)
 }))
 
 
 
 #Fire frequency
-gg_freq_seg = ggplot(df_freq, aes(x=age, y=fire_freq, col = zone))+
+gg_freq_seg = ggplot(df_freq, aes(x=age, y=fire_freq_index, col = zone))+
   geom_point()+
   geom_line(data = df_pred, aes(y = pred), linewidth = 1)+
-  geom_point(data = df_breaks, aes(x = age, y = fire_freq), shape = 17, size = 3, stroke = 1.2, show.legend = FALSE)+
+  geom_point(data = df_breaks, aes(x = age, y = fire_freq_index), shape = 17, size = 3, stroke = 1.2, show.legend = FALSE)+
   labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
