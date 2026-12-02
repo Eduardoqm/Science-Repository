@@ -101,10 +101,24 @@ df$age_cond[df$age > 20] <- "Old"
 df$fire_freq = df$fire_freq/df$age
 head(df)
 
+
+
+ggplot(df, aes(x=age, y=fire_freq, col = zone))+
+  #geom_point()+
+  geom_smooth(se = F)+
+  #stat_cor()+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_bw()+
+  theme(legend.position = "right")
+
+
+
+
 #Summarize data ----------------------------------------------------------------
 #Fire frequency
 df_freq = df |> 
-  group_by(zone, age) |> 
+  group_by(zone, age, age_cond) |> 
   summarise(fire_freq = mean(fire_freq),
             n = n()) |> 
   na.omit()
