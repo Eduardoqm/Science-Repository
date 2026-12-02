@@ -101,7 +101,8 @@ df$age_cond[df$age > 20] <- "Old"
 df$fire_freq_index = df$fire_freq/df$age
 head(df)
 
-df2 = df |> filter(fire_freq > 0)
+df$fire_bin = 0
+df$fire_bin[df$fire_freq > 0] = 1
 
 
 #Summarize data ----------------------------------------------------------------
@@ -110,19 +111,38 @@ df_freq = df |>
   group_by(zone, age, age_cond) |> 
   #filter(fire_freq > 0) |>
   #slice_sample(n = 100000) |>
-  summarise(weighted_index = sum(fire_freq) / sum(age),
+  summarise(n = n(),
+            fire_perc = (sum(fire_bin/n)*100),
             fire_freq = mean(fire_freq),
-            fire_freq_index = mean(fire_freq_index),
-            n = n()) |> 
+            fire_freq_index = mean(fire_freq_index)) |> 
   filter(!is.na(zone))
 
-#Grafics -----------------------------------------------------------------------
+#Graphics ----------------------------------------------------------------------
+#Fire proportion
+gg_perc_bar = ggplot(df_freq, aes(x=age, y=fire_perc, fill = zone))+
+  geom_col(width = 0.8)+
+  geom_text(aes(label = paste0(round(fire_perc, 0), "%")),
+            position = position_stack(vjust = 1.09),
+            angle = 0, size = 1.5, color = "black")+ 
+  labs(x = "Age", y = "Fire proportiom (%)", fill = "Zone")+
+  facet_wrap(~zone, ncol = 1)+
+  scale_fill_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+    expand = expansion(add = c(0.5, 0.5)))+
+  theme_bw()+
+  theme(legend.position = "none"); gg_perc_bar
+
+ggsave(gg_perc_bar,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
+       dpi = 600, units = "cm", height = 16, width = 16)
+
+
 #Fire frequency
-gg_freq_lm = ggplot(df_freq, aes(x=age, y=weighted_index, col = zone))+
+gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq_index, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
   #stat_cor()+
-  labs(x = "Age", y = "weighted Index", col = "Zone")+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_bw()+
   theme(legend.position = "right"); gg_freq_lm
@@ -132,6 +152,30 @@ ggsave(gg_freq_lm,
        filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_lm_H2.png",
        dpi = 600, units = "cm", height = 11, width = 16)
 
+
+#Fire frequency without unburned
+df_freq2 = df |> 
+  group_by(zone, age, age_cond) |> 
+  filter(fire_freq > 0) |>
+  summarise(n = n(),
+            fire_perc = (sum(fire_bin/n)*100),
+            fire_freq = mean(fire_freq),
+            fire_freq_index = mean(fire_freq_index)) |> 
+  filter(!is.na(zone))
+
+gg_freq_lm2 = ggplot(df_freq2, aes(x=age, y=fire_freq_index, col = zone))+
+  geom_point()+
+  geom_smooth(se = F)+
+  #stat_cor()+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_bw()+
+  theme(legend.position = "right"); gg_freq_lm2
+
+
+ggsave(gg_freq_lm2,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_Only_burned_lm_H2.png",
+       dpi = 600, units = "cm", height = 11, width = 16)
 
 
 #Models ------------------------------------------------------------------------
