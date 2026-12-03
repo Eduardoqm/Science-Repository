@@ -114,7 +114,7 @@ df$fire_bin[df$fire_freq > 0] = 1
 all_pixs = length(df$fire_bin)
 burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 
-
+#Fire proportion
 df_all = df |> 
   group_by(age) |> 
   summarise(n = n(),
@@ -122,15 +122,11 @@ df_all = df |>
             fire_perc_pond = (sum(fire_bin/burned_pixs)*100),
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index))
+head(df_all)
 
-
-ggplot(df_all, aes(x=age, y=fire_perc2))+
+ggplot(df_all, aes(x=age, y=fire_perc_pond))+
   geom_point()+
   geom_line()+
-  #geom_col(width = 0.8)+
-  #geom_text(aes(label = paste0(round(fire_perc2, 0), "%")),
-  #          position = position_stack(vjust = 0.5),
-  #          angle = 0, size = 2.7, color = "white")+ 
   labs(x = "Age", y = "Fire proportiom (%)")+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
@@ -161,14 +157,6 @@ gg_perc_bar = ggplot(df_freq, aes(x=age, y=fire_perc, fill = zone))+
     expand = expansion(add = c(0.5, 0.5)))+
   theme_bw()+
   theme(legend.position = "none"); gg_perc_bar
-
-
-
-
-
-
-
-
 
 ggsave(gg_perc_bar,
        filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
