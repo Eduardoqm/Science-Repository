@@ -9,71 +9,77 @@ library(segmented)
 
 #Load data ---------------------------------------------------------------------
 #Driest Period length
-vpd_zone = rast("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Rasters/Driest_Period_Nathalia/Amazon_cons_VPD_Zone.tif")
-names(vpd_zone) = "zone"
-plot(vpd_zone)
+#vpd_zone = rast("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Rasters/Driest_Period_Nathalia/Amazon_cons_VPD_Zone.tif")
+#names(vpd_zone) = "zone"
+#plot(vpd_zone)
 
 #Mapbiomas
-scf = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/MB_Forest_age_2024B.tif")
-plot(scf)
+#scf = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/MB_Forest_age_2024B.tif")
+#plot(scf)
 
-fire_freq = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/Fire/MB_Fire_Freq_by_SF_Age_2024.tif")
-names(fire_freq) = "fire_freq"
-plot(fire_freq)
+#fire_freq = rast("G:/My Drive/Geodata/Rasters/MapBiomes_Brazil/Fire/MB_Fire_Freq_by_SF_Age_2024.tif")
+#names(fire_freq) = "fire_freq"
+#plot(fire_freq)
 
+#fire_freq2 = fire_freq["fire_freq" == 0] = NA
+#plot(fire_freq2)
 #Extrating values --------------------------------------------------------------
-total <- ncell(scf)
-bloco <- 1e6  #Processing by 1 million blocks
+#total <- ncell(scf)
+#bloco <- 1e6  #Processing by 1 million blocks
 
 #Way to output
-caminho_saida <- "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_pixel_analises_FIRE_Frequency_H2.csv"
+#caminho_saida <- "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_pixel_analises_FIRE_Frequency_H2.csv"
 
-start.time <- Sys.time()
-first_block <- TRUE
+#start.time <- Sys.time()
+#first_block <- TRUE
 
-for (ini in seq(1, total, by = bloco)) {
-  fim <- min(ini + bloco - 1, total)
-  idx_bloco <- ini:fim
+#for (ini in seq(1, total, by = bloco)) {
+#  fim <- min(ini + bloco - 1, total)
+#  idx_bloco <- ini:fim
 
-  cat(sprintf("Pixels %.0f of %.0f to get %.0f (%.1f%%)\n",
-              ini, fim, total, 100 * fim / total))
+#  cat(sprintf("Pixels %.0f of %.0f to get %.0f (%.1f%%)\n",
+#              ini, fim, total, 100 * fim / total))
 
-  val_bloco <- scf[idx_bloco][, 1]
-  validos_bloco <- !is.na(val_bloco) #To not proccess NAs
+#  val_bloco <- scf[idx_bloco][, 1]
+#  validos_bloco <- !is.na(val_bloco) #To not proccess NAs
 
-  if (any(validos_bloco)) {
-    idx_validos <- idx_bloco[validos_bloco]
-    val_validos <- val_bloco[validos_bloco]
-    xy_bloco <- xyFromCell(scf, idx_validos)
+#  if (any(validos_bloco)) {
+#    idx_validos <- idx_bloco[validos_bloco]
+#    val_validos <- val_bloco[validos_bloco]
+#    xy_bloco <- xyFromCell(scf, idx_validos)
 
-    df_zone <- terra::extract(vpd_zone, xy_bloco) #Extract values from zone
-    df_freq <- terra::extract(fire_freq, xy_bloco)
-    df_bloco = cbind(df_zone, df_freq)
+#    df_zone <- terra::extract(vpd_zone, xy_bloco) #Extract values from zone
+#    df_freq <- terra::extract(fire_freq, xy_bloco)
+#    df_bloco = cbind(df_zone, df_freq)
 
 #Include xy
-    df_bloco$age <- as.numeric(val_validos)
-    df_bloco$x   <- xy_bloco[, 1]
-    df_bloco$y   <- xy_bloco[, 2]
+#    df_bloco$age <- as.numeric(val_validos)
+#    df_bloco$x   <- xy_bloco[, 1]
+#    df_bloco$y   <- xy_bloco[, 2]
 
 #Saving CSV (create first time and append after)
-    write.table(df_bloco, caminho_saida,
-                sep = ",", dec = ".",
-                row.names = FALSE,
-                col.names = first_block,
-                append = !first_block)
+#    write.table(df_bloco, caminho_saida,
+#                sep = ",", dec = ".",
+#                row.names = FALSE,
+#                col.names = first_block,
+#                append = !first_block)
 
-    first_block <- FALSE
-  }
+#    first_block <- FALSE
+#  }
 
 #Clean memory
-  rm(val_bloco, validos_bloco, xy_bloco, df_bloco)
-  if (exists("idx_validos")) rm(idx_validos, val_validos)
-  gc()
-}
+#  rm(val_bloco, validos_bloco, xy_bloco, df_bloco)
+#  if (exists("idx_validos")) rm(idx_validos, val_validos)
+#  gc()
+#}
 
-print(Sys.time() - start.time) #Proccessing in 2.28hr (Laptop)
+#print(Sys.time() - start.time) #Proccessing in 2.28hr (Laptop)
 
 #Analysis and graphics ---------------------------------------------------------
+library(tidyverse)
+library(ggpubr)
+library(segmented)
+
 #df = read_csv("/home/leaf/Documentos/Paper_VPD_Marques_et_al/Dados_pixel_analises_FIRE_H2.csv") #workstation
 df = read_csv("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_pixel_analises_FIRE_Frequency_H2.csv") #leptop
 
@@ -104,26 +110,50 @@ head(df)
 df$fire_bin = 0
 df$fire_bin[df$fire_freq > 0] = 1
 
-
 #Summarize data ----------------------------------------------------------------
-#Fire frequency
-df_freq = df |> 
-  group_by(zone, age, age_cond) |> 
-  #filter(fire_freq > 0) |>
-  #slice_sample(n = 100000) |>
-  summarise(n = n(),
-            fire_perc = (sum(fire_bin/n)*100),
-            fire_freq = mean(fire_freq),
-            fire_freq_index = mean(fire_freq_index)) |> 
-  filter(!is.na(zone))
+all_pixs = length(df$fire_bin)
+burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 
-#Graphics ----------------------------------------------------------------------
+
+df_all = df |> 
+  group_by(age) |> 
+  summarise(n = n(),
+            fire_perc = (sum(fire_bin/all_pixs)*100),
+            fire_perc_pond = (sum(fire_bin/burned_pixs)*100),
+            fire_freq = mean(fire_freq),
+            fire_freq_index = mean(fire_freq_index))
+
+
+ggplot(df_all, aes(x=age, y=fire_perc2))+
+  geom_point()+
+  geom_line()+
+  #geom_col(width = 0.8)+
+  #geom_text(aes(label = paste0(round(fire_perc2, 0), "%")),
+  #          position = position_stack(vjust = 0.5),
+  #          angle = 0, size = 2.7, color = "white")+ 
+  labs(x = "Age", y = "Fire proportiom (%)")+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
+  theme_bw()+
+  theme(legend.position = "none")
+
+
+ggplot(df_perc, aes(x=age, y=fire_freq_index))+
+  geom_point()+
+  geom_smooth(se = F)+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
+  theme_bw()+
+  theme(legend.position = "none")
+
+
 #Fire proportion
 gg_perc_bar = ggplot(df_freq, aes(x=age, y=fire_perc, fill = zone))+
   geom_col(width = 0.8)+
   geom_text(aes(label = paste0(round(fire_perc, 0), "%")),
             position = position_stack(vjust = 1.09),
-            angle = 0, size = 1.5, color = "black")+ 
+            angle = 0, size = 2.7, color = "black")+ 
   labs(x = "Age", y = "Fire proportiom (%)", fill = "Zone")+
   facet_wrap(~zone, ncol = 1)+
   scale_fill_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
@@ -132,18 +162,51 @@ gg_perc_bar = ggplot(df_freq, aes(x=age, y=fire_perc, fill = zone))+
   theme_bw()+
   theme(legend.position = "none"); gg_perc_bar
 
+
+
+
+
+
+
+
+
 ggsave(gg_perc_bar,
        filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
        dpi = 600, units = "cm", height = 16, width = 16)
 
 
 #Fire frequency
+#Fire frequency
+df_freq = df |> 
+  group_by(zone, age) |> 
+  summarise(n = n(),
+            fire_perc = (sum(fire_bin/n)*100),
+            fire_perc2 = (sum(fire_bin/127520775)*100),
+            fire_freq = mean(fire_freq),
+            fire_freq_index = mean(fire_freq_index)) |> 
+  filter(!is.na(zone))
+
+
+ggplot(df_freq, aes(x=age, y=fire_perc, col = zone))+
+  geom_point()+
+  geom_line()+
+  labs(x = "Age", y = "Fire proportiom (%)", col = "Zone")+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
+  theme_bw()
+
+
+
+
 gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq_index, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
   #stat_cor()+
   labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
   theme_bw()+
   theme(legend.position = "right"); gg_freq_lm
 
@@ -169,6 +232,8 @@ gg_freq_lm2 = ggplot(df_freq2, aes(x=age, y=fire_freq_index, col = zone))+
   #stat_cor()+
   labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
   theme_bw()+
   theme(legend.position = "right"); gg_freq_lm2
 
