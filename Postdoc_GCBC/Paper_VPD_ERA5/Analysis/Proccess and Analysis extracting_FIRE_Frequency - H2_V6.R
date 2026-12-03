@@ -83,6 +83,8 @@ library(segmented)
 #df = read_csv("/home/leaf/Documentos/Paper_VPD_Marques_et_al/Dados_pixel_analises_FIRE_H2.csv") #workstation
 df = read_csv("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_pixel_analises_FIRE_Frequency_H2.csv") #leptop
 
+df = df |> na.omit()
+
 #Climatic Zones
 #--------------------------------------------------------------
 # Class |	Critery (days) | Name                               |
@@ -99,10 +101,6 @@ df$zone[df$zone == "3"] <- "PP"
 
 df$zone = factor(df$zone, levels = c("LP", "SP", "IP", "PP"))
 
-#Classifying Secondary Forest age
-df$age_cond = "Young"
-df$age_cond[df$age > 20] <- "Old"
-
 #Normalyzer the frequency by the age of Secondary Forest
 df$fire_freq_index = df$fire_freq/df$age
 head(df)
@@ -111,6 +109,7 @@ df$fire_bin = 0
 df$fire_bin[df$fire_freq > 0] = 1
 
 #Summarize data ----------------------------------------------------------------
+#All Amazon
 all_pixs = length(df$fire_bin)
 burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 
@@ -125,69 +124,68 @@ df_all = df |>
 head(df_all)
 
 ggplot(df_all, aes(x=age, y=fire_perc_pond))+
-  geom_point()+
-  geom_line()+
-  labs(x = "Age", y = "Fire proportiom (%)")+
-  scale_x_continuous(breaks = seq(1, 39, by = 2),
-                     expand = expansion(add = c(0.5, 0.5)))+
-  theme_bw()+
-  theme(legend.position = "none")
-
-
-ggplot(df_perc, aes(x=age, y=fire_freq_index))+
+  geom_line(col ="gray")+
   geom_point()+
   geom_smooth(se = F)+
+  labs(x = "Age", y = "Burned Secondary Forest (%)")+
+  scale_x_continuous(breaks = seq(1, 39, by = 2))+
+  theme_classic2()
+
+#Fire frequency
+ggplot(df_all, aes(x=age, y=fire_freq_index))+
+  geom_smooth(se = F)+
+  geom_point()+
   labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
-  theme_bw()+
-  theme(legend.position = "none")
+  theme_classic2()
 
-
-#Fire proportion
-gg_perc_bar = ggplot(df_freq, aes(x=age, y=fire_perc, fill = zone))+
-  geom_col(width = 0.8)+
-  geom_text(aes(label = paste0(round(fire_perc, 0), "%")),
-            position = position_stack(vjust = 1.09),
-            angle = 0, size = 2.7, color = "black")+ 
-  labs(x = "Age", y = "Fire proportiom (%)", fill = "Zone")+
-  facet_wrap(~zone, ncol = 1)+
-  scale_fill_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-  scale_x_continuous(breaks = seq(1, 39, by = 2),
-    expand = expansion(add = c(0.5, 0.5)))+
-  theme_bw()+
-  theme(legend.position = "none"); gg_perc_bar
 
 ggsave(gg_perc_bar,
        filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
        dpi = 600, units = "cm", height = 16, width = 16)
 
 
-#Fire frequency
-#Fire frequency
-df_freq = df |> 
+#Climatic Zones
+df$zone_pixels = 0
+
+df$zone_pixels[df$zone == "LP"] <- length(df$zone[df$zone == "LP"])
+df$zone_pixels[df$zone == "SP"] <- length(df$zone[df$zone == "SP"])
+df$zone_pixels[df$zone == "IP"] <- length(df$zone[df$zone == "IP"])
+df$zone_pixels[df$zone == "PP"] <- length(df$zone[df$zone == "PP"]) 
+
+
+
+df_zone = df |> 
   group_by(zone, age) |> 
   summarise(n = n(),
-            fire_perc = (sum(fire_bin/n)*100),
-            fire_perc2 = (sum(fire_bin/127520775)*100),
+            zone_pixels = mean(zone_pixels),
+            fire_perc = (sum(fire_bin/all_pixs)*100),
+            fire_perc_pond = (sum(fire_bin/burned_pixs)*100),
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index)) |> 
   filter(!is.na(zone))
+head(df_zone)
 
 
-ggplot(df_freq, aes(x=age, y=fire_perc, col = zone))+
-  geom_point()+
+sum(df_zone$fire_perc_pond)
+
+
+
+ggplot(df_zone, aes(x=age, y=fire_perc_pond, col = zone))+
   geom_line()+
-  labs(x = "Age", y = "Fire proportiom (%)", col = "Zone")+
+  geom_point()+
+  geom_smooth(se = F)+
+  labs(x = "Age", y = "Burned Secondary Forest (%)", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
-  theme_bw()
+  theme_classic2()
 
 
 
-
-gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq_index, col = zone))+
+#Fire frequency
+gg_freq_lm = ggplot(df_zone, aes(x=age, y=fire_freq_index, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
   #stat_cor()+
@@ -195,7 +193,7 @@ gg_freq_lm = ggplot(df_freq, aes(x=age, y=fire_freq_index, col = zone))+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
-  theme_bw()+
+  theme_classic2()+
   theme(legend.position = "right"); gg_freq_lm
 
 
