@@ -117,8 +117,8 @@ burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 df_all = df |> 
   group_by(age) |> 
   summarise(n = n(),
-            fire_perc = (sum(fire_bin/all_pixs)*100),
-            fire_perc_pond = (sum(fire_bin/burned_pixs)*100),
+            fire_perc = (sum(fire_bin)/all_pixs)*100,
+            fire_perc_pond = (sum(fire_bin)/burned_pixs)*100,
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index))
 head(df_all)
@@ -141,25 +141,37 @@ ggplot(df_all, aes(x=age, y=fire_freq_index))+
   theme_classic2()
 
 
-ggsave(gg_perc_bar,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
-       dpi = 600, units = "cm", height = 16, width = 16)
-
 
 #Climatic Zones
 df_lp = df |> filter(zone == "LP")
+df_sp = df |> filter(zone == "SP")
+df_ip = df |> filter(zone == "IP")
+df_pp = df |> filter(zone == "PP")
 
+df$zone_pixs = 0
+df$zone_pixs[df$zone == "LP"] <- length(df_lp$x)
+df$zone_pixs[df$zone == "SP"] <- length(df_sp$x)
+df$zone_pixs[df$zone == "IP"] <- length(df_ip$x)
+df$zone_pixs[df$zone == "PP"] <- length(df_pp$x)
+
+df$burned_zone_pixs = 0
+df$burned_zone_pixs[df$zone == "LP"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "SP"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "IP"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "PP"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
 
 
 df_zone = df |> 
   group_by(zone, age) |> 
   summarise(n = n(),
             
-            zone_pixels = mean(zone_pixels),
-            burned_zone_pixels = mean(burned_zone_pixels),
+            zone_pixs = mean(zone_pixs),
+            burned_zone_pixs = mean(burned_zone_pixs),
             
-            fire_perc = (sum(fire_bin/zone_pixs)*100),
-            fire_perc_pond = (sum(fire_bin/burned_zone_pixs)*100),
+            fire_bin = sum(fire_bin),
+            
+            fire_perc = (fire_bin/zone_pixs)*100,
+            fire_perc_pond = (fire_bin/burned_zone_pixs)*100,
             
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index)) |> 
@@ -175,7 +187,7 @@ sum(df_zone$fire_perc_pond)
 ggplot(df_zone, aes(x=age, y=fire_perc_pond, col = zone))+
   geom_line()+
   geom_point()+
-  geom_smooth(se = F)+
+  #geom_smooth(se = F)+
   labs(x = "Age", y = "Burned Secondary Forest (%)", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
@@ -183,14 +195,52 @@ ggplot(df_zone, aes(x=age, y=fire_perc_pond, col = zone))+
   theme_classic2()
 
 
-
-#Fire frequency
-gg_freq_lm = ggplot(df_zone, aes(x=age, y=fire_freq_index, col = zone))+
+ggplot(df_zone, aes(x=age, y=fire_freq_index, col = zone))+
   geom_point()+
   geom_smooth(se = F)+
   #stat_cor()+
   labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
+  theme_classic2()+
+  theme(legend.position = "right")
+
+
+
+
+#Unificated Graphic ------------------------------------------------------------
+df_all$zone = "All"
+
+df_full = rbind(df_all[,c(7,1,3,4,5,6)], df_zone[,c(1,2,7,8,9,10)])
+
+write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
+
+
+gg_perc = ggplot(df_full, aes(x=age, y=fire_perc_pond, col = zone))+
+  geom_line(alpha = 0.7)+
+  geom_point(alpha = 0.7)+
+  #geom_smooth(se = F)+
+  labs(x = "Age", y = "Burned Secondary Forest (%)", col = "Zone")+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
+  theme_classic2(); gg_perc
+
+
+ggsave(gg_perc,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
+       dpi = 600, units = "cm", height = 11, width = 16)
+
+
+
+#Fire frequency
+gg_freq_lm = ggplot(df_full, aes(x=age, y=fire_freq_index, col = zone))+
+  geom_smooth(se = F, alpha = 0.7)+
+  geom_point(alpha = 0.7)+
+  #stat_cor()+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
   theme_classic2()+
@@ -202,40 +252,73 @@ ggsave(gg_freq_lm,
        dpi = 600, units = "cm", height = 11, width = 16)
 
 
-#Fire frequency without unburned
-df_freq2 = df |> 
-  group_by(zone, age, age_cond) |> 
-  filter(fire_freq > 0) |>
-  summarise(n = n(),
-            fire_perc = (sum(fire_bin/n)*100),
-            fire_freq = mean(fire_freq),
-            fire_freq_index = mean(fire_freq_index)) |> 
-  filter(!is.na(zone))
-
-gg_freq_lm2 = ggplot(df_freq2, aes(x=age, y=fire_freq_index, col = zone))+
-  geom_point()+
-  geom_smooth(se = F)+
-  #stat_cor()+
-  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
-  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-  scale_x_continuous(breaks = seq(1, 39, by = 2),
-                     expand = expansion(add = c(0.5, 0.5)))+
-  theme_bw()+
-  theme(legend.position = "right"); gg_freq_lm2
-
-
-ggsave(gg_freq_lm2,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_Only_burned_lm_H2.png",
-       dpi = 600, units = "cm", height = 11, width = 16)
-
-
 #Models ------------------------------------------------------------------------
 #summary(lm(age ~ fire_freq_index*zone, data = df))
-mod_freq = lm(fire_freq_index ~ age*zone, data = df_freq)
+mod_freq = lm(fire_freq_index ~ age*zone, data = df_full)
 summary(mod_freq)
 
 seg_mod_freq = segmented(mod_freq, seg.Z = ~ age, by = ~zone)
 summary(seg_mod_freq)
+
+
+########
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
