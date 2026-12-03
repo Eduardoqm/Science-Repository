@@ -147,27 +147,27 @@ ggsave(gg_perc_bar,
 
 
 #Climatic Zones
-df$zone_pixels = 0
-
-df$zone_pixels[df$zone == "LP"] <- length(df$zone[df$zone == "LP"])
-df$zone_pixels[df$zone == "SP"] <- length(df$zone[df$zone == "SP"])
-df$zone_pixels[df$zone == "IP"] <- length(df$zone[df$zone == "IP"])
-df$zone_pixels[df$zone == "PP"] <- length(df$zone[df$zone == "PP"]) 
+df_lp = df |> filter(zone == "LP")
 
 
 
 df_zone = df |> 
   group_by(zone, age) |> 
   summarise(n = n(),
+            
             zone_pixels = mean(zone_pixels),
-            fire_perc = (sum(fire_bin/all_pixs)*100),
-            fire_perc_pond = (sum(fire_bin/burned_pixs)*100),
+            burned_zone_pixels = mean(burned_zone_pixels),
+            
+            fire_perc = (sum(fire_bin/zone_pixs)*100),
+            fire_perc_pond = (sum(fire_bin/burned_zone_pixs)*100),
+            
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index)) |> 
   filter(!is.na(zone))
 head(df_zone)
 
 
+sum(df_zone$fire_perc)
 sum(df_zone$fire_perc_pond)
 
 
