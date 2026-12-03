@@ -262,11 +262,20 @@ summary(seg_mod_freq)
 
 
 ########
+#Results
+
+(burned_pixs/all_pixs)*100 #16.79435
+
+#Aproximadamente 16,8% das SFs já sofreram algum incendio ao lonogo de sua existencia.
 
 
+(unique(df_zone$burned_zone_pixs)/unique(df_zone$zone_pixs))*100
+#LP 3.794057
+#SP 11.238560
+#IP 21.917452
+#PP 20.120987
 
-
-
+#Olhando pelas zonas 3,8% das SFs na LP, 11,2% da SP, 22% da IP e 20% da PP já sofreram incencio em algum momento.
 
 
 
