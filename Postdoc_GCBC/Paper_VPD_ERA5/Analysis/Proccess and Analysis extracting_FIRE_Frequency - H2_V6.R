@@ -111,7 +111,11 @@ df$fire_bin[df$fire_freq > 0] = 1
 #Summarize data ----------------------------------------------------------------
 #All Amazon
 all_pixs = length(df$fire_bin)
+(all_pixs*900)/1000000 #113362.7 km2 of SF in Amazon
+
 burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
+(burned_pixs*900)/1000000 #19038.53 km2 (16.79%) of burned SF
+
 
 #Fire proportion
 df_all = df |> 
@@ -214,7 +218,9 @@ df_all$zone = "All"
 
 df_full = rbind(df_all[,c(7,1,3,4,5,6)], df_zone[,c(1,2,7,8,9,10)])
 
-write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
+df_full$zone = factor(df_full$zone, levels = c("All", "LP", "SP", "IP", "PP"))
+
+#write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
 
 
 gg_perc = ggplot(df_full, aes(x=age, y=fire_perc_pond, col = zone))+
@@ -225,7 +231,8 @@ gg_perc = ggplot(df_full, aes(x=age, y=fire_perc_pond, col = zone))+
   scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
-  theme_classic2(); gg_perc
+  theme_classic2()+
+  theme(legend.position = "top"); gg_perc
 
 
 ggsave(gg_perc,
@@ -244,7 +251,7 @@ gg_freq_lm = ggplot(df_full, aes(x=age, y=fire_freq_index, col = zone))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
   theme_classic2()+
-  theme(legend.position = "right"); gg_freq_lm
+  theme(legend.position = "top"); gg_freq_lm
 
 
 ggsave(gg_freq_lm,
