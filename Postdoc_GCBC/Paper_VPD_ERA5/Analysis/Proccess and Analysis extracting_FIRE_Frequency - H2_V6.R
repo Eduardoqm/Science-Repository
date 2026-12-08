@@ -101,6 +101,13 @@ df$zone[df$zone == "3"] <- "PP"
 
 df$zone = factor(df$zone, levels = c("LP", "SP", "IP", "PP"))
 
+
+#Classifyng ages
+df$age_class = "0-10"
+df$age_class[df$age > 10] = "11-20"
+df$age_class[df$age > 20] = "21-30"
+df$age_class[df$age > 30] = "31-40"
+
 #Normalyzer the frequency by the age of Secondary Forest
 df$fire_freq_index = df$fire_freq/df$age
 head(df)
@@ -264,10 +271,6 @@ ggsave(gg_freq_lm,
 mod_freq = lm(fire_freq_index ~ age*zone, data = df_full)
 summary(mod_freq)
 
-seg_mod_freq = segmented(mod_freq, seg.Z = ~ age, by = ~zone)
-summary(seg_mod_freq)
-
-
 ########
 #Results
 
@@ -289,122 +292,294 @@ summary(seg_mod_freq)
 
 
 
+#Age classes -------------------------------------------------------------------
+#Fire proportion
+df_all = df |> 
+  group_by(age, age_class) |> 
+  summarise(n = n(),
+            fire_perc = (sum(fire_bin)/all_pixs)*100,
+            fire_perc_pond = (sum(fire_bin)/burned_pixs)*100,
+            fire_freq = mean(fire_freq),
+            fire_freq_index = mean(fire_freq_index))
+head(df_all)
 
 
 
+df_all_class <- df_all |> 
+  group_by(age_class) |> 
+  summarise(
+    sd_perc = sd(fire_perc_pond),
+    se_perc = sd_perc / sqrt(n()),
+    ic_low_perc = mean(fire_perc_pond) - qt(0.95, df = n()-1) * se_perc,
+    ic_up_perc = mean(fire_perc_pond) + qt(0.95, df = n()-1) * se_perc,
+    fire_perc_pond = mean(fire_perc_pond),
+    
+    sd_freq = sd(fire_freq_index),
+    se_freq = sd_freq / sqrt(n()),
+    ic_low_freq = mean(fire_freq_index) - qt(0.95, df = n()-1) * se_freq,
+    ic_up_freq = mean(fire_freq_index) + qt(0.95, df = n()-1) * se_freq,
+    fire_freq_index = mean(fire_freq_index))
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#Segmanted Regression per zone
-# Ajusta o modelo linear e o segmentado separadamente para cada zona
-modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
-  mod_lin <- lm(fire_freq_index ~ age, data = dados_zona)
-  mod_seg <- segmented(mod_lin, seg.Z = ~ age)
-  return(mod_seg)
-})
-
-# 1. Ver o resumo completo (Breakpoint e R²) de cada zona:
-lapply(modelos_por_zona, summary)
-
-# 2. Ver as inclinações exatas (antes e depois da quebra) de cada zona:
-lapply(modelos_por_zona, slope)
-
-
-
-
-# 2. Ajusta os modelos segmentados por zona
-modelos_por_zona <- lapply(split(df_freq, df_freq$zone), function(dados_zona) {
-  mod_lin <- lm(fire_freq_index ~ age, data = dados_zona)
-  segmented(mod_lin, seg.Z = ~ age)
-})
-
-# 3. Extrai os valores ajustados (retas segmentadas) e os breakpoints
-df_pred <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
-  dados_z <- subset(df_freq, zone == z)
-  dados_z$pred <- fitted(modelos_por_zona[[z]])
-  return(dados_z)
-}))
-
-df_breaks <- do.call(rbind, lapply(names(modelos_por_zona), function(z) {
-  bp <- modelos_por_zona[[z]]$psi[, "Est."]
-  # Calcula o valor de Y exatamente no ponto de quebra
-  y_bp <- predict(modelos_por_zona[[z]], newdata = data.frame(age = bp))
-  data.frame(zone = factor(z, levels = c("LP", "SP", "IP", "PP")), 
-             age = bp, 
-             fire_freq_index = y_bp)
-}))
-
-
+ggplot(df_all_class, aes(x=age_class, y=fire_perc_pond))+
+  geom_errorbar(aes(ymin = ic_low_perc, ymax = ic_up_perc), width = 0.2)+
+  geom_point()+
+  labs(x = "Age", y = "Burned Secondary Forest (%)")+
+  theme_classic2()
 
 #Fire frequency
-gg_freq_seg = ggplot(df_freq, aes(x=age, y=fire_freq_index, col = zone))+
+ggplot(df_all_class, aes(x=age_class, y=fire_freq_index))+
+  geom_errorbar(aes(ymin = ic_low_freq, ymax = ic_up_freq), width = 0.2)+
   geom_point()+
-  geom_line(data = df_pred, aes(y = pred), linewidth = 1)+
-  geom_point(data = df_breaks, aes(x = age, y = fire_freq_index), shape = 17, size = 3, stroke = 1.2, show.legend = FALSE)+
+  labs(x = "Age", y = "Fire Frequency Index")+
+  theme_classic2()
+
+
+
+#Climatic Zones
+df_lp = df |> filter(zone == "LP")
+df_sp = df |> filter(zone == "SP")
+df_ip = df |> filter(zone == "IP")
+df_pp = df |> filter(zone == "PP")
+
+df$zone_pixs = 0
+df$zone_pixs[df$zone == "LP"] <- length(df_lp$x)
+df$zone_pixs[df$zone == "SP"] <- length(df_sp$x)
+df$zone_pixs[df$zone == "IP"] <- length(df_ip$x)
+df$zone_pixs[df$zone == "PP"] <- length(df_pp$x)
+
+df$burned_zone_pixs = 0
+df$burned_zone_pixs[df$zone == "LP"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "SP"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "IP"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "PP"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
+
+
+df_zone = df |> 
+  group_by(zone, age, age_class) |> 
+  summarise(n = n(),
+            
+            zone_pixs = mean(zone_pixs),
+            burned_zone_pixs = mean(burned_zone_pixs),
+            
+            fire_bin = sum(fire_bin),
+            
+            fire_perc = (fire_bin/zone_pixs)*100,
+            fire_perc_pond = (fire_bin/burned_zone_pixs)*100,
+            
+            fire_freq = mean(fire_freq),
+            fire_freq_index = mean(fire_freq_index)) |> 
+  filter(!is.na(zone))
+head(df_zone)
+
+
+sum(df_zone$fire_perc)
+sum(df_zone$fire_perc_pond)
+
+
+
+df_zone_class = df_zone |> 
+  group_by(age_class, zone) |> 
+  summarise(
+    sd_perc = sd(fire_perc_pond),
+    se_perc = sd_perc / sqrt(n()),
+    ic_low_perc = mean(fire_perc_pond) - qt(0.95, df = n()-1) * se_perc,
+    ic_up_perc = mean(fire_perc_pond) + qt(0.95, df = n()-1) * se_perc,
+    fire_perc_pond = mean(fire_perc_pond),
+    
+    sd_freq = sd(fire_freq_index),
+    se_freq = sd_freq / sqrt(n()),
+    ic_low_freq = mean(fire_freq_index) - qt(0.95, df = n()-1) * se_freq,
+    ic_up_freq = mean(fire_freq_index) + qt(0.95, df = n()-1) * se_freq,
+    fire_freq_index = mean(fire_freq_index))
+  
+
+ggplot(df_zone_class, aes(x=age_class, y=fire_perc_pond, col = zone))+
+  geom_errorbar(aes(ymin = ic_low_perc, ymax = ic_up_perc), width = 0.2)+
+  geom_point()+
+  labs(x = "Age", y = "Burned Secondary Forest (%)", col = "Zone")+
+  scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_classic2()
+
+
+ggplot(df_zone_class, aes(x=age_class, y=fire_freq_index, col = zone))+
+  geom_errorbar(aes(ymin = ic_low_freq, ymax = ic_up_freq), width = 0.2)+
+  geom_point()+
   labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
   scale_color_manual(values = c("#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-  theme_bw()+
-  theme(legend.position = "right"); gg_freq_seg
+  theme_classic2()+
+  theme(legend.position = "right")
 
 
-ggsave(gg_freq_seg,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_seg_H2.png",
+
+
+#Unificated Graphic ------------------------------------------------------------
+df_all_class$zone = "All"
+
+df_full_class = rbind(df_all_class, df_zone_class)
+
+df_full_class$zone = factor(df_full_class$zone, levels = c("All", "LP", "SP", "IP", "PP"))
+
+#write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
+
+pd <- position_dodge(width = 0.6)
+
+gg_perc = ggplot(df_full_class, aes(x=age_class, y=fire_perc_pond, col = zone))+
+  geom_errorbar(aes(ymin = ic_low_perc, ymax = ic_up_perc), width = 0.2, position = pd)+
+  geom_point(position = pd)+
+  labs(x = "Age", y = "Burned Secondary Forest (%)", col = "Zone")+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_classic2()+
+  theme(legend.position = "top"); gg_perc
+
+
+ggsave(gg_perc,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeClass_Fire_perc_H2.png",
        dpi = 600, units = "cm", height = 11, width = 16)
 
 
 
+#Fire frequency
+gg_freq_lm = ggplot(df_full_class, aes(x=age_class, y=fire_freq_index, col = zone))+
+  geom_errorbar(aes(ymin = ic_low_freq, ymax = ic_up_freq), width = 0.2, position = pd)+
+  geom_point(position = pd)+
+  labs(x = "Age", y = "Fire Frequency Index", col = "Zone")+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_classic2()+
+  theme(legend.position = "top"); gg_freq_lm
+
+
+ggsave(gg_freq_lm,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeClass_Fire_freq_lm_H2.png",
+       dpi = 600, units = "cm", height = 11, width = 16)
+
+
+#Difference by Control (LP) ----------------------------------------------------
+lp_perc <- df_full_class |> 
+  group_by(age_class, zone) |> 
+  filter(zone == "LP") |> 
+  summarize(fire_perc_pond_lp = fire_perc_pond)
+
+df_delta_perc <- df_full_class |> 
+  filter(zone != "LP") |>
+  left_join(lp_perc, by = "age_class") |> 
+  mutate(delta = fire_perc_pond - fire_perc_pond_lp)
+
+
+ggplot(df_delta_perc, aes(x = age_class, y = delta, fill = zone.x)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  #geom_point(position = pd, size = 3) +
+  geom_col(position = pd)+
+  labs(x = "Age", 
+       y = "Delta Burned Secondary Forest from LP", 
+       fill = "Zone") +
+  scale_fill_manual(values = c("All" = "black", 
+                                "SP" = "#fdbf6f", 
+                                "IP" = "#ff7700", 
+                                "PP" = "#dc1010")) +
+  theme_classic2() +
+  theme(legend.position = "top")
+
+
+
+lp_freq <- df_full_class |> 
+  group_by(age_class, zone) |> 
+  filter(zone == "LP") |> 
+  summarize(fire_freq_index_lp = fire_freq_index)
+
+df_delta_freq <- df_full_class |> 
+  filter(zone != "LP") |>
+  left_join(lp_freq, by = "age_class") |> 
+  mutate(delta = fire_freq_index - fire_freq_index_lp)
+
+
+ggplot(df_delta_freq, aes(x = age_class, y = delta, fill = zone.x)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  #geom_point(position = pd, size = 3) +
+  geom_col(position = pd)+
+  labs(x = "Age", 
+       y = "Delta Fire Frequency Index from LP", 
+       fill = "Zone") +
+  scale_fill_manual(values = c("All" = "black", 
+                               "SP" = "#fdbf6f", 
+                               "IP" = "#ff7700", 
+                               "PP" = "#dc1010")) +
+  theme_classic2() +
+  theme(legend.position = "top")
+
+
+#Difference by Control (Full Amazon) -------------------------------------------
+all_perc <- df_full_class |> 
+  group_by(age_class, zone) |> 
+  filter(zone == "All") |> 
+  summarize(fire_perc_pond_all = fire_perc_pond)
+
+df_delta_perc <- df_full_class |> 
+  filter(zone != "All") |>
+  left_join(all_perc, by = "age_class") |> 
+  mutate(delta = fire_perc_pond - fire_perc_pond_all)
+
+
+ggplot(df_delta_perc, aes(x = age_class, y = delta, fill = zone.x)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  #geom_point(position = pd, size = 3) +
+  geom_col(position = pd)+
+  labs(x = "Age", 
+       y = "Delta Burned Secondary Forest from full Amazon", 
+       fill = "Zone") +
+  scale_fill_manual(values = c("LP" = "#ffe101", 
+                               "SP" = "#fdbf6f", 
+                               "IP" = "#ff7700", 
+                               "PP" = "#dc1010")) +
+  theme_classic2() +
+  theme(legend.position = "top")
+
+
+
+all_freq <- df_full_class |> 
+  group_by(age_class, zone) |> 
+  filter(zone == "All") |> 
+  summarize(fire_freq_index_all = fire_freq_index)
+
+df_delta_freq <- df_full_class |> 
+  filter(zone != "All") |>
+  left_join(all_freq, by = "age_class") |> 
+  mutate(delta = fire_freq_index - fire_freq_index_all)
+
+
+ggplot(df_delta_freq, aes(x = age_class, y = delta, fill = zone.x)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  #geom_point(position = pd, size = 3) +
+  geom_col(position = pd)+
+  labs(x = "Age", 
+       y = "Delta Fire Frequency Index from full Amazon", 
+       fill = "Zone") +
+  scale_fill_manual(values = c("LP" = "#ffe101", 
+                               "SP" = "#fdbf6f", 
+                               "IP" = "#ff7700", 
+                               "PP" = "#dc1010")) +
+  theme_classic2() +
+  theme(legend.position = "top")
 
 
 
 
 
 
+########
+#Results
+
+(burned_pixs/all_pixs)*100 #16.79435
+
+#Aproximadamente 16,8% das SFs já sofreram algum incendio ao lonogo de sua existencia.
 
 
+(unique(df_zone$burned_zone_pixs)/unique(df_zone$zone_pixs))*100
+#LP 3.794057
+#SP 11.238560
+#IP 21.917452
+#PP 20.120987
 
+#Olhando pelas zonas 3,8% das SFs na LP, 11,2% da SP, 22% da IP e 20% da PP já sofreram incencio em algum momento.
 
 

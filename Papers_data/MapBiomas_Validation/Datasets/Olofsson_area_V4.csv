@@ -1,0 +1,20 @@
+Class,Area_perc,Sea
+Forest Formation,0.717332163,0.004637131
+Savanna Formation,0.011780595,0.001845903
+Mangrove,0.004423604,0.001303382
+Floodable Forest,0.056163452,0.002780312
+Forest Plantation,0.001587408,0.000658848
+Wetland,0,0
+Grassland,0.008871923,0.001646069
+Pasture,0.113081175,0.003941633
+Temporary Crop,0.016614133,0.00159104
+"Beach, Dune and Sand Spot",0.000767885,0.000543323
+Urban Area,0.002538171,0.00066821
+Other non Vegetated Areas,0.001431272,0.000640511
+Rocky Outcrop,0,0
+Mining,0.000455354,0.000133314
+Hypersaline Tidal Flat,0,0
+"River, Lake and Ocean",0.030612611,0.001746596
+Perennial Crop,0.00417352,0.001033957
+Not Observed,0.02231881,0.002507975
+Herbaceous Sandbank Vegetation ,0.007428298,0.001483839
