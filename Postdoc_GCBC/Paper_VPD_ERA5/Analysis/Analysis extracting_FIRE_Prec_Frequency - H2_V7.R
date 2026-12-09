@@ -5,6 +5,9 @@ library(tidyverse)
 library(ggpubr)
 library(segmented)
 
+#Configs
+pd <- position_dodge(width = 0.6)
+
 #Load data Secondary Forest pixels by pixel ------------------------------------
 #df = read_csv("/home/leaf/Documentos/Paper_VPD_Marques_et_al/Dados_pixel_analises_FIRE_H2.csv") #workstation
 df = read_csv("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_pixel_analises_FIRE_Frequency_H2.csv") #leptop
@@ -43,7 +46,7 @@ df$fire_bin[df$fire_freq > 0] = 1
 
 #General Summarized data -------------------------------------------------------
 #All Amazon
-all_pixs = length(df$fire_bin)
+all_pixs = length(df$fire_bin); all_pixs
 (all_pixs*900)/1000000 #113362.7 km2 of SF in Amazon
 
 burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
@@ -57,55 +60,42 @@ burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 
 
 
-
-
-
-
-
-
-
-
-
-
-#Fire proportion
-df_all = df |> 
-  group_by(age) |> 
+#Fire proportion ---------------------------------------------------------------
+fire_amazon = df |> 
+  group_by(age, age_class) |> 
   summarise(n = n(),
-            fire_perc = (sum(fire_bin)/all_pixs)*100,
-            fire_perc_pond = (sum(fire_bin)/burned_pixs)*100,
-            fire_freq = mean(fire_freq),
-            fire_freq_index = mean(fire_freq_index))
-head(df_all)
+            fire_perc = (sum(fire_bin)/all_pixs)*100)
 
-ggplot(df_all, aes(x=age, y=fire_perc_pond))+
+head(fire_amazon)
+sum(fire_amazon$fire_perc)
+fire_amazon$age_class = factor(fire_amazon$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
+
+ggplot(fire_amazon, aes(x=age, y=fire_perc))+
   geom_line(col ="gray")+
-  geom_point()+
-  geom_smooth(se = F)
-
-
-#Fire frequency
-ggplot(df_all, aes(x=age, y=fire_freq_index))+
-  geom_smooth(se = F)+
   geom_point()
+
+ggplot(fire_amazon, aes(x=age_class, y=fire_perc))+
+  stat_summary(fun = mean, geom = "point", position = pd)+
+  stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)
 
 
 #Climatic Zones
-df_lp = df |> filter(zone == "LP")
-df_sp = df |> filter(zone == "SP")
-df_ip = df |> filter(zone == "IP")
-df_pp = df |> filter(zone == "PP")
+df_lp = df |> filter(zone == "LFR")
+df_sp = df |> filter(zone == "SFR")
+df_ip = df |> filter(zone == "IFR")
+df_pp = df |> filter(zone == "HFR")
 
 df$zone_pixs = 0
-df$zone_pixs[df$zone == "LP"] <- length(df_lp$x)
-df$zone_pixs[df$zone == "SP"] <- length(df_sp$x)
-df$zone_pixs[df$zone == "IP"] <- length(df_ip$x)
-df$zone_pixs[df$zone == "PP"] <- length(df_pp$x)
+df$zone_pixs[df$zone == "LFR"] <- length(df_lp$x)
+df$zone_pixs[df$zone == "SFR"] <- length(df_sp$x)
+df$zone_pixs[df$zone == "IFR"] <- length(df_ip$x)
+df$zone_pixs[df$zone == "HFR"] <- length(df_pp$x)
 
 df$burned_zone_pixs = 0
-df$burned_zone_pixs[df$zone == "LP"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "SP"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "IP"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "PP"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "LFR"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "SFR"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "IFR"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "HFR"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
 
 
 df_zone = df |> 
@@ -148,7 +138,7 @@ df_all$zone = "All"
 
 df_full = rbind(df_all[,c(7,1,3,4,5,6)], df_zone[,c(1,2,7,8,9,10)])
 
-df_full$zone = factor(df_full$zone, levels = c("All", "LP", "SP", "IP", "PP"))
+df_full$zone = factor(df_full$zone, levels = c("All", "LFR", "SFR", "IFR", "HFR"))
 
 #write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
 
@@ -216,11 +206,11 @@ summary(mod_freq)
 #Difference by Control (LP) ----------------------------------------------------
 lp_perc <- df_full |> 
   group_by(age, zone) |> 
-  filter(zone == "LP") |> 
+  filter(zone == "LFR") |> 
   summarize(fire_perc_pond_lp = fire_perc_pond)
 
 df_delta_perc <- df_full |> 
-  filter(zone != "LP") |>
+  filter(zone != "LFR") |>
   left_join(lp_perc, by = "age") |> 
   mutate(delta = fire_perc_pond - fire_perc_pond_lp)
 
@@ -237,9 +227,9 @@ ggplot(df_delta_perc, aes(x = age, y = delta, col = zone.x)) +
        y = "Delta Burned Secondary Forest from LP", 
        col = NULL) +
   scale_color_manual(values = c("All" = "black", 
-                                "SP" = "#fdbf6f", 
-                                "IP" = "#ff7700", 
-                                "PP" = "#dc1010")) +
+                                "SFR" = "#fdbf6f", 
+                                "IFR" = "#ff7700", 
+                                "HFR" = "#dc1010")) +
   facet_wrap(~zone.x)+
   theme_classic2() +
   theme(legend.position = "top")
@@ -248,11 +238,11 @@ ggplot(df_delta_perc, aes(x = age, y = delta, col = zone.x)) +
 
 lp_freq <- df_full |> 
   group_by(age, zone) |> 
-  filter(zone == "LP") |> 
+  filter(zone == "LFR") |> 
   summarize(fire_freq_index_lp = fire_freq_index)
 
 df_delta_freq <- df_full |> 
-  filter(zone != "LP") |>
+  filter(zone != "LFR") |>
   left_join(lp_freq, by = "age") |> 
   mutate(delta = fire_freq_index - fire_freq_index_lp)
 
@@ -266,9 +256,9 @@ ggplot(df_delta_freq, aes(x = age, y = delta, col = zone.x)) +
        y = "Delta Fire Frequency Index from LP", 
        col = NULL) +
   scale_color_manual(values = c("All" = "black", 
-                                "SP" = "#fdbf6f", 
-                                "IP" = "#ff7700", 
-                                "PP" = "#dc1010")) +
+                                "SFR" = "#fdbf6f", 
+                                "IFR" = "#ff7700", 
+                                "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -293,10 +283,10 @@ ggplot(df_delta_perc, aes(x = age, y = delta, col = zone.x)) +
   labs(x = "Age", 
        y = "Delta Burned Secondary Forest from LP", 
        col = NULL) +
-  scale_color_manual(values = c("LP" = "#ffe101", 
-                                "SP" = "#fdbf6f", 
-                                "IP" = "#ff7700", 
-                                "PP" = "#dc1010")) +
+  scale_color_manual(values = c("LFR" = "#ffe101", 
+                                "SFR" = "#fdbf6f", 
+                                "IFR" = "#ff7700", 
+                                "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -321,10 +311,10 @@ ggplot(df_delta_freq, aes(x = age, y = delta, col = zone.x)) +
   labs(x = "Age", 
        y = "Delta Fire Frequency Index from LP", 
        col = NULL) +
-  scale_color_manual(values = c("LP" = "#ffe101", 
-                                "SP" = "#fdbf6f", 
-                                "IP" = "#ff7700", 
-                                "PP" = "#dc1010")) +
+  scale_color_manual(values = c("LFR" = "#ffe101", 
+                                "SFR" = "#fdbf6f", 
+                                "IFR" = "#ff7700", 
+                                "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -374,22 +364,22 @@ ggplot(df_all_class, aes(x=age_class, y=fire_freq_index))+
 
 
 #Climatic Zones ----------------------------------------------------------------
-df_lp = df |> filter(zone == "LP")
-df_sp = df |> filter(zone == "SP")
-df_ip = df |> filter(zone == "IP")
-df_pp = df |> filter(zone == "PP")
+df_lp = df |> filter(zone == "LFR")
+df_sp = df |> filter(zone == "SFR")
+df_ip = df |> filter(zone == "IFR")
+df_pp = df |> filter(zone == "HFR")
 
 df$zone_pixs = 0
-df$zone_pixs[df$zone == "LP"] <- length(df_lp$x)
-df$zone_pixs[df$zone == "SP"] <- length(df_sp$x)
-df$zone_pixs[df$zone == "IP"] <- length(df_ip$x)
-df$zone_pixs[df$zone == "PP"] <- length(df_pp$x)
+df$zone_pixs[df$zone == "LFR"] <- length(df_lp$x)
+df$zone_pixs[df$zone == "SFR"] <- length(df_sp$x)
+df$zone_pixs[df$zone == "IFR"] <- length(df_ip$x)
+df$zone_pixs[df$zone == "HFR"] <- length(df_pp$x)
 
 df$burned_zone_pixs = 0
-df$burned_zone_pixs[df$zone == "LP"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "SP"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "IP"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "PP"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "LFR"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "SFR"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "IFR"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
+df$burned_zone_pixs[df$zone == "HFR"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
 
 df_zone = df |> 
   group_by(zone, age, age_class) |> 
@@ -447,7 +437,7 @@ df_all_class$zone = "All"
 
 df_full_class = rbind(df_all_class, df_zone_class)
 
-df_full_class$zone = factor(df_full_class$zone, levels = c("All", "LP", "SP", "IP", "PP"))
+df_full_class$zone = factor(df_full_class$zone, levels = c("All", "LFR", "SFR", "IFR", "HFR"))
 df_full_class$age_class = factor(df_full_class$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
 
 #write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
@@ -487,11 +477,11 @@ ggsave(gg_freq_lm,
 #Difference by Control (LP) ----------------------------------------------------
 lp_perc <- df_full_class |> 
   group_by(age_class, zone) |> 
-  filter(zone == "LP") |> 
+  filter(zone == "LFR") |> 
   summarize(fire_perc_pond_lp = fire_perc_pond)
 
 df_delta_perc <- df_full_class |> 
-  filter(zone != "LP") |>
+  filter(zone != "LFR") |>
   left_join(lp_perc, by = "age_class") |> 
   mutate(delta = fire_perc_pond - fire_perc_pond_lp)
 
@@ -504,9 +494,9 @@ ggplot(df_delta_perc, aes(x = age_class, y = delta, fill = zone.x)) +
        y = "Delta Burned Secondary Forest from LP", 
        fill = "Zone") +
   scale_fill_manual(values = c("All" = "black", 
-                               "SP" = "#fdbf6f", 
-                               "IP" = "#ff7700", 
-                               "PP" = "#dc1010")) +
+                               "SFR" = "#fdbf6f", 
+                               "IFR" = "#ff7700", 
+                               "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -514,11 +504,11 @@ ggplot(df_delta_perc, aes(x = age_class, y = delta, fill = zone.x)) +
 
 lp_freq <- df_full_class |> 
   group_by(age_class, zone) |> 
-  filter(zone == "LP") |> 
+  filter(zone == "LFR") |> 
   summarize(fire_freq_index_lp = fire_freq_index)
 
 df_delta_freq <- df_full_class |> 
-  filter(zone != "LP") |>
+  filter(zone != "LFR") |>
   left_join(lp_freq, by = "age_class") |> 
   mutate(delta = fire_freq_index - fire_freq_index_lp)
 
@@ -531,9 +521,9 @@ ggplot(df_delta_freq, aes(x = age_class, y = delta, fill = zone.x)) +
        y = "Delta Fire Frequency Index from LP", 
        fill = "Zone") +
   scale_fill_manual(values = c("All" = "black", 
-                               "SP" = "#fdbf6f", 
-                               "IP" = "#ff7700", 
-                               "PP" = "#dc1010")) +
+                               "SFR" = "#fdbf6f", 
+                               "IFR" = "#ff7700", 
+                               "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -557,10 +547,10 @@ ggplot(df_delta_perc, aes(x = age_class, y = delta, fill = zone.x)) +
   labs(x = "Age", 
        y = "Delta Burned Secondary Forest from full Amazon", 
        fill = "Zone") +
-  scale_fill_manual(values = c("LP" = "#ffe101", 
-                               "SP" = "#fdbf6f", 
-                               "IP" = "#ff7700", 
-                               "PP" = "#dc1010")) +
+  scale_fill_manual(values = c("LFR" = "#ffe101", 
+                               "SFR" = "#fdbf6f", 
+                               "IFR" = "#ff7700", 
+                               "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -584,10 +574,10 @@ ggplot(df_delta_freq, aes(x = age_class, y = delta, fill = zone.x)) +
   labs(x = "Age", 
        y = "Delta Fire Frequency Index from full Amazon", 
        fill = "Zone") +
-  scale_fill_manual(values = c("LP" = "#ffe101", 
-                               "SP" = "#fdbf6f", 
-                               "IP" = "#ff7700", 
-                               "PP" = "#dc1010")) +
+  scale_fill_manual(values = c("LFR" = "#ffe101", 
+                               "SFR" = "#fdbf6f", 
+                               "IFR" = "#ff7700", 
+                               "HFR" = "#dc1010")) +
   theme_classic2() +
   theme(legend.position = "top")
 
