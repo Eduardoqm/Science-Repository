@@ -123,6 +123,7 @@ all_pixs = length(df$fire_bin)
 burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 (burned_pixs*900)/1000000 #19038.53 km2 (16.79%) of burned SF
 
+#By zone?
 
 #Fire proportion
 df_all = df |> 
@@ -138,6 +139,7 @@ ggplot(df_all, aes(x=age, y=fire_perc_pond))+
   geom_line(col ="gray")+
   geom_point()+
   geom_smooth(se = F)
+
 
 #Fire frequency
 ggplot(df_all, aes(x=age, y=fire_freq_index))+
@@ -171,10 +173,10 @@ df_zone = df |>
             zone_pixs = mean(zone_pixs),
             burned_zone_pixs = mean(burned_zone_pixs),
             
-            fire_bin = sum(fire_bin),
-            
-            fire_perc = (fire_bin/zone_pixs)*100,
-            fire_perc_pond = (fire_bin/burned_zone_pixs)*100,
+            fire_bin_age = sum(fire_bin), #Area que queimou para a Idade
+
+            fire_perc = (fire_bin_age/burned_pixs)*100,
+            fire_perc_pond = (fire_bin_age/burned_zone_pixs)*100,
             
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index)) |> 
@@ -187,7 +189,7 @@ sum(df_zone$fire_perc_pond)
 
 
 
-ggplot(df_zone, aes(x=age, y=fire_perc_pond, col = zone))+
+ggplot(df_zone, aes(x=age, y=fire_perc, col = zone))+
   geom_line()+
   geom_point()
 
@@ -195,7 +197,8 @@ ggplot(df_zone, aes(x=age, y=fire_perc_pond, col = zone))+
 ggplot(df_zone, aes(x=age, y=fire_freq_index, col = zone))+
   geom_point()+
   geom_smooth(se = F)
-  #stat_cor()
+  
+#stat_cor()
 
 
 #Unificated Graphic ------------------------------------------------------------
@@ -248,6 +251,9 @@ ggsave(gg_freq_lm,
 mod_freq = lm(fire_freq_index ~ age*zone, data = df_full)
 summary(mod_freq)
 
+#Segmentar
+
+
 ########
 #Results
 
@@ -292,6 +298,7 @@ ggplot(df_delta_perc, aes(x = age, y = delta, col = zone.x)) +
                                "SP" = "#fdbf6f", 
                                "IP" = "#ff7700", 
                                "PP" = "#dc1010")) +
+  facet_wrap(~zone.x)+
   theme_classic2() +
   theme(legend.position = "top")
 
@@ -451,7 +458,7 @@ df_zone = df |>
             
             fire_bin = sum(fire_bin),
             
-            fire_perc = (fire_bin/zone_pixs)*100,
+            fire_perc = (fire_bin/burned_pixs)*100,
             fire_perc_pond = (fire_bin/burned_zone_pixs)*100,
             
             fire_freq = mean(fire_freq),
@@ -468,11 +475,11 @@ sum(df_zone$fire_perc_pond)
 df_zone_class = df_zone |> 
   group_by(age_class, zone) |> 
   summarise(
-    sd_perc = sd(fire_perc_pond),
+    sd_perc = sd(fire_perc),
     se_perc = sd_perc / sqrt(n()),
-    ic_low_perc = mean(fire_perc_pond) - qt(0.95, df = n()-1) * se_perc,
-    ic_up_perc = mean(fire_perc_pond) + qt(0.95, df = n()-1) * se_perc,
-    fire_perc_pond = mean(fire_perc_pond),
+    ic_low_perc = mean(fire_perc) - qt(0.95, df = n()-1) * se_perc,
+    ic_up_perc = mean(fire_perc) + qt(0.95, df = n()-1) * se_perc,
+    fire_perc = mean(fire_perc),
     
     sd_freq = sd(fire_freq_index),
     se_freq = sd_freq / sqrt(n()),
@@ -480,8 +487,9 @@ df_zone_class = df_zone |>
     ic_up_freq = mean(fire_freq_index) + qt(0.95, df = n()-1) * se_freq,
     fire_freq_index = mean(fire_freq_index))
   
+df_zone_class$age_class = factor(df_zone_class$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
 
-ggplot(df_zone_class, aes(x=age_class, y=fire_perc_pond, col = zone))+
+ggplot(df_zone_class, aes(x=age_class, y=fire_perc, col = zone))+
   geom_errorbar(aes(ymin = ic_low_perc, ymax = ic_up_perc), width = 0.2)+
   geom_point()
 
@@ -504,7 +512,7 @@ df_full_class$age_class = factor(df_full_class$age_class, levels = c("0-10", "11
 
 pd <- position_dodge(width = 0.6)
 
-gg_perc = ggplot(df_full_class, aes(x=age_class, y=fire_perc_pond, col = zone))+
+gg_perc = ggplot(df_full_class, aes(x=age_class, y=fire_perc, col = zone))+
   geom_errorbar(aes(ymin = ic_low_perc, ymax = ic_up_perc), width = 0.2, position = pd)+
   geom_point(position = pd)+
   labs(x = "Age", y = "Burned Secondary Forest (%)", col = NULL)+
