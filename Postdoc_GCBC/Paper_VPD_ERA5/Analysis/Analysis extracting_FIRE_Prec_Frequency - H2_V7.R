@@ -61,18 +61,18 @@ burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 
 
 #Fire proportion ---------------------------------------------------------------
+#All Amazon
 fire_amazon = df |> 
   group_by(age, age_class) |> 
   summarise(n = n(),
-            fire_perc = (sum(fire_bin)/all_pixs)*100)
+            fire_perc = (sum(fire_bin)/all_pixs)*100) #Area of burned pixel by age/all Secondary pixels
 
 head(fire_amazon)
 sum(fire_amazon$fire_perc)
 fire_amazon$age_class = factor(fire_amazon$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
 
 ggplot(fire_amazon, aes(x=age, y=fire_perc))+
-  geom_line(col ="gray")+
-  geom_point()
+  geom_line()
 
 ggplot(fire_amazon, aes(x=age_class, y=fire_perc))+
   stat_summary(fun = mean, geom = "point", position = pd)+
@@ -80,70 +80,36 @@ ggplot(fire_amazon, aes(x=age_class, y=fire_perc))+
 
 
 #Climatic Zones
-df_lp = df |> filter(zone == "LFR")
-df_sp = df |> filter(zone == "SFR")
-df_ip = df |> filter(zone == "IFR")
-df_pp = df |> filter(zone == "HFR")
-
-df$zone_pixs = 0
-df$zone_pixs[df$zone == "LFR"] <- length(df_lp$x)
-df$zone_pixs[df$zone == "SFR"] <- length(df_sp$x)
-df$zone_pixs[df$zone == "IFR"] <- length(df_ip$x)
-df$zone_pixs[df$zone == "HFR"] <- length(df_pp$x)
-
-df$burned_zone_pixs = 0
-df$burned_zone_pixs[df$zone == "LFR"] <- length(df_lp$fire_bin[df_lp$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "SFR"] <- length(df_sp$fire_bin[df_sp$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "IFR"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
-df$burned_zone_pixs[df$zone == "HFR"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
-
-
-df_zone = df |> 
-  group_by(zone, age) |> 
+fire_zone = df |> 
+  group_by(zone, age, age_class) |> 
   summarise(n = n(),
-            
-            zone_pixs = mean(zone_pixs),
-            burned_zone_pixs = mean(burned_zone_pixs),
-            
-            fire_bin_age = sum(fire_bin), #Area que queimou para a Idade
-            
-            fire_perc = (fire_bin_age/burned_pixs)*100,
-            fire_perc_pond = (fire_bin_age/burned_zone_pixs)*100,
-            
-            fire_freq = mean(fire_freq),
-            fire_freq_index = mean(fire_freq_index)) |> 
+            fire_perc = (sum(fire_bin)/burned_pixs)*100) |> #Area of burned pixel by age and zone/all Secondary pixels
   filter(!is.na(zone))
-head(df_zone)
+
+head(fire_zone)
+sum(fire_zone$fire_perc)
+fire_zone$age_class = factor(fire_zone$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
 
 
-sum(df_zone$fire_perc)
-sum(df_zone$fire_perc_pond)
+ggplot(fire_zone, aes(x=age, y=fire_perc, col = zone))+
+  geom_line()
 
-
-
-ggplot(df_zone, aes(x=age, y=fire_perc, col = zone))+
-  geom_line()+
-  geom_point()
-
-
-ggplot(df_zone, aes(x=age, y=fire_freq_index, col = zone))+
-  geom_point()+
-  geom_smooth(se = F)
-
-#stat_cor()
+ggplot(fire_zone, aes(x=age_class, y=fire_perc, col = zone))+
+  stat_summary(fun = mean, geom = "point", position = pd)+
+  stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)
 
 
 #Unificated Graphic ------------------------------------------------------------
-df_all$zone = "All"
+fire_amazon$zone = "Amazon"
+fire_full = rbind(fire_amazon, fire_zone)
 
-df_full = rbind(df_all[,c(7,1,3,4,5,6)], df_zone[,c(1,2,7,8,9,10)])
+head(fire_full)
+fire_full$zone = factor(fire_full$zone, levels = c("Amazon", "LFR", "SFR", "IFR", "HFR"))
 
-df_full$zone = factor(df_full$zone, levels = c("All", "LFR", "SFR", "IFR", "HFR"))
-
-#write.csv(df_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_Freq_H2.csv", row.names = F)
+#write.csv(fire_amazon, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_H2.csv", row.names = F)
 
 
-gg_perc = ggplot(df_full, aes(x=age, y=fire_perc_pond, col = zone))+
+gg_perc = ggplot(fire_full, aes(x=age, y=fire_perc, col = zone))+
   geom_line(alpha = 0.7)+
   geom_point(alpha = 0.7)+
   #geom_smooth(se = F)+
@@ -158,6 +124,33 @@ gg_perc = ggplot(df_full, aes(x=age, y=fire_perc_pond, col = zone))+
 ggsave(gg_perc,
        filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
        dpi = 600, units = "cm", height = 11, width = 16)
+
+
+
+gg_perc_class = ggplot(fire_full, aes(x=age_class, y=fire_perc, col = zone))+
+  stat_summary(fun = mean, geom = "point", position = pd)+
+  stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)+
+  labs(x = "Age", y = "Burned Secondary Forest (%)", col = NULL)+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_classic2()+
+  theme(legend.position = "top"); gg_perc_class
+
+
+ggsave(gg_perc_class,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeClass_Fire_perc_H2.png",
+       dpi = 600, units = "cm", height = 11, width = 16)
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 #Fire frequency
@@ -193,7 +186,7 @@ summary(mod_freq)
 #Aproximadamente 16,8% das SFs já sofreram algum incendio ao longo de sua existencia.
 
 
-(unique(df_zone$burned_zone_pixs)/unique(df_zone$zone_pixs))*100
+(unique(fire_zone$burned_zone_pixs)/unique(fire_zone$zone_pixs))*100
 #LP 3.794057
 #SP 11.238560
 #IP 21.917452
@@ -381,7 +374,7 @@ df$burned_zone_pixs[df$zone == "SFR"] <- length(df_sp$fire_bin[df_sp$fire_bin > 
 df$burned_zone_pixs[df$zone == "IFR"] <- length(df_ip$fire_bin[df_ip$fire_bin > 0])
 df$burned_zone_pixs[df$zone == "HFR"] <- length(df_pp$fire_bin[df_pp$fire_bin > 0])
 
-df_zone = df |> 
+fire_zone = df |> 
   group_by(zone, age, age_class) |> 
   summarise(n = n(),
             
@@ -396,15 +389,15 @@ df_zone = df |>
             fire_freq = mean(fire_freq),
             fire_freq_index = mean(fire_freq_index)) |> 
   filter(!is.na(zone))
-head(df_zone)
+head(fire_zone)
 
 
-sum(df_zone$fire_perc)
-sum(df_zone$fire_perc_pond)
+sum(fire_zone$fire_perc)
+sum(fire_zone$fire_perc_pond)
 
 
 
-df_zone_class = df_zone |> 
+fire_zone_class = fire_zone |> 
   group_by(age_class, zone) |> 
   summarise(
     sd_perc = sd(fire_perc),
@@ -419,14 +412,14 @@ df_zone_class = df_zone |>
     ic_up_freq = mean(fire_freq_index) + qt(0.95, df = n()-1) * se_freq,
     fire_freq_index = mean(fire_freq_index))
 
-df_zone_class$age_class = factor(df_zone_class$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
+fire_zone_class$age_class = factor(fire_zone_class$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
 
-ggplot(df_zone_class, aes(x=age_class, y=fire_perc, col = zone))+
+ggplot(fire_zone_class, aes(x=age_class, y=fire_perc, col = zone))+
   geom_errorbar(aes(ymin = ic_low_perc, ymax = ic_up_perc), width = 0.2)+
   geom_point()
 
 
-ggplot(df_zone_class, aes(x=age_class, y=fire_freq_index, col = zone))+
+ggplot(fire_zone_class, aes(x=age_class, y=fire_freq_index, col = zone))+
   geom_errorbar(aes(ymin = ic_low_freq, ymax = ic_up_freq), width = 0.2)+
   geom_point()
 
@@ -435,7 +428,7 @@ ggplot(df_zone_class, aes(x=age_class, y=fire_freq_index, col = zone))+
 #Unificated Graphic ------------------------------------------------------------
 df_all_class$zone = "All"
 
-df_full_class = rbind(df_all_class, df_zone_class)
+df_full_class = rbind(df_all_class, fire_zone_class)
 
 df_full_class$zone = factor(df_full_class$zone, levels = c("All", "LFR", "SFR", "IFR", "HFR"))
 df_full_class$age_class = factor(df_full_class$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
