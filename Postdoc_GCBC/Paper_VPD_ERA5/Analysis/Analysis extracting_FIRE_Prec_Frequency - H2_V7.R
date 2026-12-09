@@ -49,6 +49,10 @@ all_pixs = length(df$fire_bin)
 burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 (burned_pixs*900)/1000000 #19038.53 km2 (16.79%) of burned SF
 
+
+#From a total of 113362.7 km2 of SF in Amazon, 19038.53 km2 (16.79%) of burned in they existence.
+
+
 #By zone?
 
 
