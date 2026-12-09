@@ -113,7 +113,7 @@ gg_perc = ggplot(fire_full, aes(x=age, y=fire_perc, col = zone))+
   geom_line(alpha = 0.7)+
   geom_point(alpha = 0.7)+
   #geom_smooth(se = F)+
-  labs(x = "Age", y = "Burned Secondary Forest (%)", col = NULL)+
+  labs(title = "a)", x = "Age", y = "Burned Secondary Forest (%)", col = NULL)+
   scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   scale_x_continuous(breaks = seq(1, 39, by = 2),
                      expand = expansion(add = c(0.5, 0.5)))+
@@ -130,7 +130,7 @@ ggsave(gg_perc,
 gg_perc_class = ggplot(fire_full, aes(x=age_class, y=fire_perc, col = zone))+
   stat_summary(fun = mean, geom = "point", position = pd)+
   stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)+
-  labs(x = "Age", y = "Burned Secondary Forest (%)", col = NULL)+
+  labs(title = "b)", x = "Age", y = "Burned Secondary Forest (%)", col = NULL)+
   scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
   theme_classic2()+
   theme(legend.position = "top"); gg_perc_class
