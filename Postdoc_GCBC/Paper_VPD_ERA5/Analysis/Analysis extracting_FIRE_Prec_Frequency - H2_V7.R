@@ -172,10 +172,33 @@ ggplot(freq_amazon, aes(x=age_class, y=fire_freq_index))+
   stat_summary(fun.data = mean_cl_boot, geom = "errorbar", width = 0.2)
 
 
+#Climatic Zones
+freq_zone = df |> 
+  group_by(zone, age, age_class) |> 
+  summarise(n = n(),
+            fire_freq_index = mean(fire_freq_index)) |>
+  filter(!is.na(zone))
+
+head(freq_zone)
+freq_zone$age_class = factor(freq_zone$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
+
+ggplot(freq_zone, aes(x=age, y=fire_freq_index, col = zone))+
+  geom_point()+
+  geom_smooth()
+
+ggplot(freq_zone, aes(x=age_class, y=fire_freq_index, col = zone))+
+  stat_summary(fun = mean, geom = "point", position = pd)+
+  stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)
 
 
+#Unificated Graphic
+freq_amazon$zone = "Amazon"
+freq_full = rbind(freq_amazon, freq_zone)
 
+head(freq_full)
+freq_full$zone = factor(freq_full$zone, levels = c("Amazon", "LFR", "SFR", "IFR", "HFR"))
 
+write.csv(freq_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Frequency_H2.csv", row.names = F)
 
 
 
