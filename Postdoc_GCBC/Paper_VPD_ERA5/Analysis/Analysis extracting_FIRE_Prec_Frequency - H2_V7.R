@@ -306,7 +306,12 @@ gg_freq_seg <- ggplot(freq_full, aes(x = age, y = fire_freq_index, col = zone)) 
 
 
 
+gg_freq_all = ggarrange(gg_freq_seg, gg_freq_class,
+                        ncol = 1, common.legend = T); gg_freq_all
 
+ggsave(gg_freq_all,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeAll_Fire_freq_H2.png",
+       dpi = 600, units = "cm", height = 22, width = 16, bg = "white")
 
 
 
