@@ -65,11 +65,19 @@ burned_pixs =  length(df$fire_bin[df$fire_bin > 0])
 fire_amazon = df |> 
   group_by(age, age_class) |> 
   summarise(n = n(),
-            fire_perc = (sum(fire_bin)/all_pixs)*100) #Area of burned pixel by age/all Secondary pixels
+            fire_perc = (sum(fire_bin)/all_pixs)*100,
+            fire_area_km2 = (sum(fire_bin)*900)/1000000) #Area of burned pixel by age/all Secondary pixels
 
 head(fire_amazon)
 sum(fire_amazon$fire_perc)
+sum(fire_amazon$fire_area_km2)
 fire_amazon$age_class = factor(fire_amazon$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
+
+ggplot(fire_amazon, aes(x=age, y=fire_area_km2))+
+  geom_col()
+
+ggplot(fire_amazon, aes(x=age_class, y=fire_area_km2))+
+  stat_summary(fun = sum, geom = "col", position = pd)
 
 ggplot(fire_amazon, aes(x=age, y=fire_perc))+
   geom_line()
@@ -78,18 +86,24 @@ ggplot(fire_amazon, aes(x=age_class, y=fire_perc))+
   stat_summary(fun = mean, geom = "point", position = pd)+
   stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)
 
-
 #Climatic Zones
 fire_zone = df |> 
   group_by(zone, age, age_class) |> 
   summarise(n = n(),
-            fire_perc = (sum(fire_bin)/burned_pixs)*100) |> #Area of burned pixel by age and zone/all Secondary pixels
+            fire_perc = (sum(fire_bin)/burned_pixs)*100,
+            fire_area_km2 = (sum(fire_bin)*900)/1000000) |> #Area of burned pixel by age and zone/all Secondary pixels
   filter(!is.na(zone))
 
 head(fire_zone)
 sum(fire_zone$fire_perc)
+sum(fire_zone$fire_area_km2)
 fire_zone$age_class = factor(fire_zone$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
 
+ggplot(fire_zone, aes(x=age, y=fire_area_km2, fill = zone))+
+  geom_col(position = pd)
+
+ggplot(fire_zone, aes(x=age_class, y=fire_area_km2, fill = zone))+
+  stat_summary(fun = sum, geom = "col", position = pd)
 
 ggplot(fire_zone, aes(x=age, y=fire_perc, col = zone))+
   geom_line()
@@ -99,14 +113,14 @@ ggplot(fire_zone, aes(x=age_class, y=fire_perc, col = zone))+
   stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)
 
 
-#Unificated Graphic ------------------------------------------------------------
+#Unificated Graphic
 fire_amazon$zone = "Amazon"
 fire_full = rbind(fire_amazon, fire_zone)
 
 head(fire_full)
 fire_full$zone = factor(fire_full$zone, levels = c("Amazon", "LFR", "SFR", "IFR", "HFR"))
 
-#write.csv(fire_amazon, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_H2.csv", row.names = F)
+write.csv(fire_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Perc_H2.csv", row.names = F)
 
 
 gg_perc = ggplot(fire_full, aes(x=age, y=fire_perc, col = zone))+
@@ -121,12 +135,6 @@ gg_perc = ggplot(fire_full, aes(x=age, y=fire_perc, col = zone))+
   theme(legend.position = "top"); gg_perc
 
 
-ggsave(gg_perc,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_perc_H2.png",
-       dpi = 600, units = "cm", height = 11, width = 16)
-
-
-
 gg_perc_class = ggplot(fire_full, aes(x=age_class, y=fire_perc, col = zone))+
   stat_summary(fun = mean, geom = "point", position = pd)+
   stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)+
@@ -136,9 +144,16 @@ gg_perc_class = ggplot(fire_full, aes(x=age_class, y=fire_perc, col = zone))+
   theme(legend.position = "top"); gg_perc_class
 
 
-ggsave(gg_perc_class,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeClass_Fire_perc_H2.png",
-       dpi = 600, units = "cm", height = 11, width = 16)
+gg_perc_all = ggarrange(gg_perc, gg_perc_class,
+                        ncol = 1, common.legend = T); gg_perc_all
+
+ggsave(gg_perc_all,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeAll_Fire_perc_H2.png",
+       dpi = 600, units = "cm", height = 22, width = 16, bg = "white")
+
+
+
+#Fire frequency ----------------------------------------------------------------
 
 
 
@@ -149,11 +164,6 @@ ggsave(gg_perc_class,
 
 
 
-
-
-
-
-#Fire frequency
 gg_freq_lm = ggplot(df_full, aes(x=age, y=fire_freq_index, col = zone))+
   geom_smooth(se = F, alpha = 0.7)+
   geom_point(alpha = 0.7)+
