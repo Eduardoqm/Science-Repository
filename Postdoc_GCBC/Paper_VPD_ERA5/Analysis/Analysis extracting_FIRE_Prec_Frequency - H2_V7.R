@@ -201,6 +201,51 @@ freq_full$zone = factor(freq_full$zone, levels = c("Amazon", "LFR", "SFR", "IFR"
 write.csv(freq_full, "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/Dados_summarised_FIRE_Frequency_H2.csv", row.names = F)
 
 
+gg_freq = ggplot(freq_full, aes(x=age, y=fire_freq_index, col = zone))+
+  geom_point(alpha = 0.7)+
+  geom_smooth(se = F)+
+  labs(title = "a)", x = "Age", y = "Fire Frequency Index", col = NULL)+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5)))+
+  theme_classic2()+
+  theme(legend.position = "top"); gg_freq
+
+
+gg_freq_class = ggplot(freq_full, aes(x=age_class, y=fire_freq_index, col = zone))+
+  stat_summary(fun = mean, geom = "point", position = pd)+
+  stat_summary(fun.data = mean_cl_boot, geom = "errorbar", position = pd, width = 0.2)+
+  labs(title = "b)", x = "Age", y = "Fire Frequency Index", col = NULL)+
+  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
+  theme_classic2()+
+  theme(legend.position = "top"); gg_freq_class
+
+
+gg_freq_all = ggarrange(gg_freq, gg_freq_class,
+                        ncol = 1, common.legend = T); gg_freq_all
+
+ggsave(gg_freq_all,
+       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_AgeAll_Fire_freq_H2.png",
+       dpi = 600, units = "cm", height = 22, width = 16, bg = "white")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 gg_freq_lm = ggplot(df_full, aes(x=age, y=fire_freq_index, col = zone))+
   geom_smooth(se = F, alpha = 0.7)+
