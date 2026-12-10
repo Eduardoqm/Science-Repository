@@ -154,7 +154,22 @@ ggsave(gg_perc_all,
 
 
 #Fire frequency ----------------------------------------------------------------
+#All Amazon
+freq_amazon = df |> 
+  group_by(age, age_class) |> 
+  summarise(n = n(),
+            fire_freq_index = mean(fire_freq_index))
 
+head(freq_amazon)
+freq_amazon$age_class = factor(freq_amazon$age_class, levels = c("0-10", "11-20", "21-30", ">30"))
+
+ggplot(freq_amazon, aes(x=age, y=fire_freq_index))+
+  geom_point()+
+  geom_smooth()
+
+ggplot(freq_amazon, aes(x=age_class, y=fire_freq_index))+
+  stat_summary(fun = mean, geom = "point", position = pd)+
+  stat_summary(fun.data = mean_cl_boot, geom = "errorbar", width = 0.2)
 
 
 
