@@ -230,62 +230,32 @@ ggsave(gg_freq_all,
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-gg_freq_lm = ggplot(df_full, aes(x=age, y=fire_freq_index, col = zone))+
-  geom_smooth(se = F, alpha = 0.7)+
-  geom_point(alpha = 0.7)+
-  #stat_cor()+
-  labs(x = "Age", y = "Fire Frequency Index", col = NULL)+
-  scale_color_manual(values = c("black", "#ffe101", "#fdbf6f", "#ff7700", "#dc1010"))+
-  scale_x_continuous(breaks = seq(1, 39, by = 2),
-                     expand = expansion(add = c(0.5, 0.5)))+
-  theme_classic2()+
-  theme(legend.position = "top"); gg_freq_lm
-
-
-ggsave(gg_freq_lm,
-       filename = "G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Paper1_VPD_ERA5/H2/SF_Age_Fire_freq_lm_H2.png",
-       dpi = 600, units = "cm", height = 11, width = 16)
-
-
 #Models ------------------------------------------------------------------------
-#summary(lm(age ~ fire_freq_index*zone, data = df))
-mod_freq = lm(fire_freq_index ~ age*zone, data = df_full)
+
+mod_freq = lm(fire_freq_index ~ age*zone, data = freq_full)
 summary(mod_freq)
 
-#Segmentar
+seg_mod_freq = segmented(mod_freq, seg.Z = ~ age, by = ~zone)
+summary(seg_mod_freq)
 
 
-########
-#Results
-
-(burned_pixs/all_pixs)*100 #16.79435
-#Aproximadamente 16,8% das SFs já sofreram algum incendio ao longo de sua existencia.
 
 
-(unique(fire_zone$burned_zone_pixs)/unique(fire_zone$zone_pixs))*100
-#LP 3.794057
-#SP 11.238560
-#IP 21.917452
-#PP 20.120987
 
-#Olhando pelas zonas 3,8% das SFs na LP, 11,2% da SP, 22% da IP e 20% da PP já sofreram incencio em algum momento.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
