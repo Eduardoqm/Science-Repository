@@ -229,17 +229,78 @@ ggsave(gg_freq_all,
        dpi = 600, units = "cm", height = 22, width = 16, bg = "white")
 
 
+#Segmented regression ----------------------------------------------------------
 
-#Models ------------------------------------------------------------------------
+zonas <- c("Amazon", "LFR", "SFR", "IFR", "HFR")
 
-mod_freq = lm(fire_freq_index ~ age*zone, data = freq_full)
-summary(mod_freq)
+walk(zonas, function(z) {
+  df_z <- filter(freq_full, zone == z)
+  m_lm <- lm(fire_freq_index ~ age, data = df_z)
+  m_seg <- segmented(m_lm, seg.Z = ~age)
+  
+  cat("\n========================================\n")
+  cat("ZONA:", z, "\n")
+  cat("========================================\n")
+  print(summary(m_seg))
+  print(slope(m_seg))
+})
 
-seg_mod_freq = segmented(mod_freq, seg.Z = ~ age, by = ~zone)
-summary(seg_mod_freq)
 
+#Graph
 
+# 1. Ajustar modelo segmentado por zona e gerar predições e breakpoints
+zonas <- unique(freq_full$zone)
 
+modelos_seg <- map(zonas, function(z) {
+  df_z <- filter(freq_full, zone == z)
+  m_lm <- lm(fire_freq_index ~ age, data = df_z)
+  segmented(m_lm, seg.Z = ~age) # ajusta 1 breakpoint automaticamente
+}) %>% set_names(zonas)
+
+# Tabela com valores preditos (predict) ao longo da idade
+pred_seg <- map_dfr(zonas, function(z) {
+  df_z <- filter(freq_full, zone == z)
+  tibble(
+    zone = z,
+    age = df_z$age,
+    pred = predict(modelos_seg[[z]])
+  )
+})
+
+# Tabela com os breakpoints estimados
+breaks_seg <- map_dfr(zonas, function(z) {
+  psi_mat <- modelos_seg[[z]]$psi
+  tibble(
+    zone = z,
+    bp = if (!is.null(psi_mat)) psi_mat[, "Est."] else NA_real_
+  )
+})
+
+# Conferir inclinações (slopes) e breakpoints de cada zona
+walk(zonas, function(z) {
+  cat("\n=== Zona:", z, "===\n")
+  print(summary(modelos_seg[[z]]))
+  print(slope(modelos_seg[[z]]))
+})
+
+# 2. Gráfico com pontos observados + linhas preditas do modelo segmentado
+gg_freq_seg <- ggplot(freq_full, aes(x = age, y = fire_freq_index, col = zone)) +
+  geom_point(alpha = 0.7) +
+  geom_line(data = pred_seg, aes(x = age, y = pred, col = zone), linewidth = 1) +
+  geom_vline(data = breaks_seg, aes(xintercept = bp, col = zone),
+             linetype = "dashed", linewidth = 0.7, alpha = 0.8) +
+  labs(title = "a)", x = "Age", y = "Fire Frequency Index", col = NULL) +
+  scale_color_manual(values = c(
+    "Amazon" = "black",
+    "LFR"    = "#ffe101",
+    "SFR"    = "#fdbf6f",
+    "IFR"    = "#ff7700",
+    "HFR"    = "#dc1010"
+  )) +
+  scale_x_continuous(breaks = seq(1, 39, by = 2),
+                     expand = expansion(add = c(0.5, 0.5))) +
+  theme_classic2() +
+  theme(legend.position = "top"); gg_freq_seg
 
 
 
