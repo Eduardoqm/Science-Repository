@@ -39,21 +39,21 @@ setwd("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Kestrel_and_Hobos/Raw_D
 dir()
 
 #Kestrel d2 --------------------------------------------------------------------
-nc = read.csv("NovaColonia_3104608_Nov_13_2026_6_10_00_PM.csv"  , sep = ",", skip = 3)
-ncb = read.csv("NewColony_2-_3104596_Nov_13_2026_6_10_00_PM.csv"  , sep = ",", skip = 3)
+nc = read.csv("NovaColonia_3104608_Dec_7_2026_10_50_00_AM.csv"  , sep = ",", skip = 3)
+ncb = read.csv("NewColony_2-_3104596_Dec_7_2026_10_50_00_AM.csv"  , sep = ",", skip = 3)
 ufra_k = read.csv("D2-3104592-CAP_UFRA_Nov_13_2026_9_20_00_AM.csv"  , sep = ",", skip = 3)
-duq_k = read.csv("D2-3104605-S_GERALDO_27_de_ago_de_2026___2_10_00_PM.csv" , sep = ",", skip = 3)
+duq_k = read.csv("D2-3104605-S_GERALDO_Nov_30_2026_3_00_00_PM.csv" , sep = ",", skip = 3)
 
 #HOBO --------------------------------------------------------------------------
 #Secundary Forests
 ufra_h = read_excel("CAP_UFRA_22475754 2026-11-13 09_21_19 Brazil Standard Time (Data Brazil Standard Time).xlsx")
-duq_h = read_excel("HOBO_SAO_GRD_22475752 2026-10-19 16_12_23 BRT (Data BRT).xlsx")
-#romano = read_excel("Irituia.xlsx")
+duq_h = read_excel("SAO_GRD_22475752 2026-11-30 14_54_23 BRT (Data BRT).xlsx")
+romano = read_excel("IRITUIA_22475753 2026-12-07 12_27_50 Brazil Standard Time (Data Brazil Standard Time).xlsx")
 
 #SEDAP
-pri = read_excel("PRIMARIA_10_09_2026.xlsx")
-sdp_sec = read_excel("HOBO_SEDAP_SECUNDARIA_20_10_2026.xlsx")
-pasto = read_excel("HOBO_SEDAP_PASTO_20_10_2026.xlsx")
+pri = read_excel("Primaria_02 2026-12-09 15_46_06 Brazil Standard Time (Data Brazil Standard Time).xlsx")
+sdp_sec = read_excel("SECUNDARIA_04_12_2026.xlsx")
+pasto = read_excel("Pasto_01 2026-12-09 16_58_10 Brazil Standard Time (Data Brazil Standard Time).xlsx")
 
 #Processing kestrel dataframe --------------------------------------------------
 nc2 = prcs_kestrel(nc, 8, "Nova_Colonia", "kestrel_d2")
@@ -81,19 +81,20 @@ sdp_sec2 = prcs_hobo(sdp_sec, 15, "Secundaria_SEDAP", "HOBO")
 pasto2 = prcs_hobo(pasto, 0, "Pasto_SEDAP", "HOBO")
 ufra_h2 = prcs_hobo(ufra_h,  20, "SecFor_UFRA", "HOBO")
 duq_h2 = prcs_hobo(duq_h, 32,  "SecFor_Duquinha", "HOBO")
+romano2 = prcs_hobo(romano, 87,  "Prof_Romano", "HOBO")
 
 #Filter current process data and merge
-objs <- c("pri2", "sdp_sec2", "pasto2", "duq_h2", "ufra_h2")
+objs <- c("pri2", "sdp_sec2", "pasto2", "duq_h2", "ufra_h2","romano2")
 objs <- objs[sapply(objs, exists)]
 hobo <- do.call(rbind, mget(objs)); head(hobo)
 
 #Mastering ---------------------------------------------------------------------
-new_master = rbind(kestrel, hobo); new_master
+new_master = rbind(kestrel, hobo); head(new_master)
 #new_master = kestrel
 #new_master = hobo
 
-setwd("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Kestrel_and_Hobos")
-old_master = read_csv("Master_Hobo_Kestrel_Not_Calibrated_11_11_2026.csv"); old_master
+setwd("G:/My Drive/Research/PosDoc_GCBC/Dados e Analises/Kestrel_and_Hobos"); dir()
+old_master = read_csv("Master_Hobo_Kestrel_Not_Calibrated_16_11_2026.csv"); old_master
 
 master_final = bind_rows(old_master, new_master) %>% distinct(); master_final
 
@@ -111,8 +112,9 @@ ggplot(master_final, aes(x = Date, y = VPD, col = Sensor))+
   facet_wrap(~Sample, scale = "free")
 
 ggplot(master_final, aes(x = Date, y = VPD, col = Sample))+
-  geom_smooth()+
-  geom_hline(yintercept = 0.75, linetype = "dashed")
+  geom_smooth(size = 1, se = F)+
+  geom_hline(yintercept = 0.75, linetype = "dashed")+
+  theme_minimal()
 
 ggplot(master_final, aes(x = Sample, y = VPD, fill = Sample))+
   geom_boxplot()+
@@ -133,6 +135,6 @@ ggplot(master_final, aes(x = Age, y = VPD))+
 summary(lm(VPD~Age, data = master_final))
 
 #Exporting Master --------------------------------------------------------------
-write.csv(master_final, "Master_Hobo_Kestrel_Not_Calibrated_16_11_2026.csv", row.names = F)
+write.csv(master_final, "Master_Hobo_Kestrel_Not_Calibrated_11_12_2026.csv", row.names = F)
 
 
